@@ -48,9 +48,10 @@ pnpm workspaces (drop phantom `site`), `workspace:*` links ✅ done in `T3a`; `j
 
 ### T4: User-file loader hook — S
 `module.registerHooks` transpiling `.jsx`/`.tsx` via esbuild `transformSync` (`jsxImportSource: preact`). Query-string cache busting.
-- [ ] A `.jsx` template importing another `.jsx` file and an npm package loads with no temp files
-- [ ] Re-import with a new query string picks up an edited file
-- [ ] Unit tests cover both
+- [x] A `.jsx` template importing another `.jsx` file and an npm package loads with no temp files
+- [x] Re-import with a new query string picks up an edited file (including nested imports, via generation propagation)
+- [x] Unit tests cover both (integration tests run in a child `node` process; Vitest's module runner bypasses Node hooks)
+- Notes: site `.ts` helpers also go through esbuild; `preact` always resolves to jsssg's copy; errors map to original source lines. `v1/jsx.js` deleted.
 
 ### T5: Minimal `build()` for `.md` — M
 Context object (no module state), content scan with segment-based ignore (§2.3.1), frontmatter parse that fails loudly (§2.3.2), path/URL building, markdown-it with full plugin set, layout resolution (frontmatter `layout` → `Main` → built-in default), filename-keyed default-export templates, Preact render, verbatim copy of non-markdown files.

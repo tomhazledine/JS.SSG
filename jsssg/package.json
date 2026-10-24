@@ -21,6 +21,7 @@
     ],
     "scripts": {
         "build": "tsc",
+        "typecheck": "tsc --noEmit && tsc -p tests",
         "dev": "tsc --watch",
         "test": "vitest run",
         "test:unit": "vitest run tests/unit"
@@ -55,5 +56,10 @@
         "@types/node": "24.19.2",
         "typescript": "7.0.2",
         "vitest": "5.0.5"
+    },
+    "dependencies": {
+        "esbuild": "^0.28.2",
+        "preact": "^11.0.2",
+        "preact-render-to-string": "^6.8.1"
     }
 }
