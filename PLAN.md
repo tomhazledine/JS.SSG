@@ -1,0 +1,131 @@
+# PLAN: jsssg v2
+
+Implementation plan for [SPEC.md](./SPEC.md). Goal ordering: **get the maintainer's real-world sites onto a stable v2 first**; islands, `<Image>` and Pagefind follow as 2.x minors.
+
+## Sequencing principles
+
+1. **Real sites are the acceptance test, not just `docs`/`example`.** The reference sites don't exercise pagination, vanilla `.js` templates at scale, or years of accumulated content edge cases. Each real site gets a v1 baseline captured up front and a diff-based migration at the end.
+2. **Risk first.** The `node:module` loader hook + MDX v3 + Preact render is the least-proven part of the design; prove it end-to-end (tracer bullet) before building parity features on top of it.
+3. **Templates migrate as early as rendering works.** v2 drops vanilla `.js` templates and function-name keying, so golden diffs are meaningless until the reference templates are ported. Porting them early also drafts MIGRATION.md.
+4. **Release candidates before 2.0.0.** Ship `2.0.0-rc.N` to npm, move real sites over one at a time, and only tag `2.0.0` once they've all built cleanly on it.
+5. **The real site informs v2; it doesn't specify it.** Its v1 baseline is a diff report, not a gate. Every diff is triaged as: (a) a v2 bug — fix in jsssg; (b) a spec-sanctioned change — accept with a note; or (c) a site-side hack or v1 quirk — the site migrates, and the fix is written up in MIGRATION.md. A blog finding only changes jsssg if it holds up for a generic site; "my blog needs it" isn't enough on its own. Default is (c).
+6. **Nothing from phase 2 is built in phase 1.** It only shapes one seam: a render-time side-channel (T6).
+
+## Phase 0: Baseline
+
+### T1: Commit spec and resolve open assumptions — XS
+Commit `SPEC.md`, `CLAUDE.md`, `PLAN.md` on `v2`. Sign off or amend SPEC §9.
+- [ ] §9 assumptions confirmed/edited in SPEC.md
+- [ ] Docs committed on `v2`
+
+### T2: Capture golden masters — M
+Build `docs` and `example` with published `jsssg@0.1.15`; commit normalized output to `jsssg/tests/golden/`. Write the normalize + diff script (whitespace-insensitive HTML; structural XML/JSON).
+- [ ] `tests/golden/{docs,example}/` committed with a README noting the v1 version and capture command
+- [ ] Diff script reports zero diffs against a fresh v1 build (proves normalization is stable)
+- [ ] **tomhazledine.com** (`../tomhazledine_jsssg`): fresh v1 build (`jsssg --images`) captured outside this repo (e.g. `../tomhazledine_jsssg/.v1-golden/`, gitignored there), diffable with the same script
+
+### T3: pnpm + package skeleton — S
+pnpm workspaces (drop phantom `site`), `workspace:*` links, `jsssg/` as `type: module` TS package (strict, `erasableSyntaxOnly`), `tsc` → `dist/`, vitest, `engines.node >=24`. v1 `src/` is deleted here (it lives in git history + golden fixtures).
+- [ ] `pnpm install && pnpm build && pnpm test:unit` pass on a placeholder test
+- [ ] `dist/cli.js` runs and prints version
+- [ ] No `require`/CJS in source or `dist/`
+
+### Checkpoint 0
+- [ ] Golden fixtures for reference sites + real-site baselines exist
+- [ ] Review with maintainer
+
+## Phase 1: Tracer bullet (highest risk)
+
+### T4: User-file loader hook — S
+`module.registerHooks` transpiling `.jsx`/`.tsx` via esbuild `transformSync` (`jsxImportSource: preact`). Query-string cache busting.
+- [ ] A `.jsx` template importing another `.jsx` file and an npm package loads with no temp files
+- [ ] Re-import with a new query string picks up an edited file
+- [ ] Unit tests cover both
+
+### T5: Minimal `build()` for `.md` — M
+Context object (no module state), content scan with segment-based ignore (§2.3.1), frontmatter parse that fails loudly (§2.3.2), path/URL building, markdown-it with full plugin set, layout resolution (frontmatter `layout` → `Main` → built-in default), filename-keyed default-export templates, Preact render, verbatim copy of non-markdown files.
+- [ ] Unit tests: paths/permalinks/index collapsing, frontmatter edge cases (none, `---` hr in body, invalid YAML), ignore matching
+- [ ] `example` `.md` pages build (templates ported ad hoc for the spike; formalized in T7)
+
+### T6: MDX via the loader — M
+`@mdx-js/mdx` compile in the hook with the `const { page, site } = props` prologue, templates provided as components, real ESM imports, deflist/slug/highlight plugins. Introduce the render-time side-channel (per-render registry passed via context) — empty in phase 1, it's the islands/`<Image>` seam.
+- [ ] Existing `docs` `.mdx` content renders with no content edits
+- [ ] An `.mdx` file with an `import` statement works
+- [ ] Each page rendered exactly once (assert via counter in test)
+
+### Checkpoint 1
+- [ ] Both reference sites produce HTML for every page through v2
+- [ ] Decision point: if the hook approach has proven shaky, revisit before building on it
+
+## Phase 2: Content-contract parity
+
+### T7: Port reference templates + start MIGRATION.md — M
+Port `docs/templates` and `example/templates` to default-export, filename-keyed `.jsx`/`.tsx` (e.g. `Home.js`/`Post.js` string templates → JSX). Record each change type in MIGRATION.md as a worked example.
+- [ ] No content files touched in `docs/` or `example/`
+- [ ] Page HTML diffs vs golden are only whitespace/attribute-order noise, or logged for T8/T9
+
+### T8: `site` object, collections, pagination — S
+`allPages`/`pages`/`posts`, `collections.keys`/`.pages`, date sort with dateless-last (§2.3.5), pagination over `posts` (§2.3.6). Export `Site`/`Page`/`PageProps`/`Pagination` types with the `excludeFromCollections` double duty documented.
+- [ ] Unit tests: grouping (string vs array keys), sorting, pagination next/prev
+- [ ] Linear-time construction (no reduce-spread)
+
+### T9: Markdown/highlight parity adjudication — S
+Resolve §2.4: rehype-highlight output vs golden; `parseArgs` dash stripping. Record freeze-or-fix in MIGRATION.md.
+- [ ] Both decisions recorded; golden diffs for code blocks either zero or accepted with a note
+
+### T10: Outputs — RSS, sitemap, search — M
+Reuse the single render; RSS absolute-URL + SVG-strip transforms, Atom via native `Date`; `hideFromSearch`; ≤240-char sentence chunks; never `null` entries. `RSS`/`Sitemap` overridable built-ins.
+- [ ] `feed.xml`, `sitemap.xml`, `search-data.json` structurally equal to golden
+- [ ] Unit test for sentence chunking
+
+### T11: Assets — public, SCSS, `--images` — S
+Public copy, sass + autoprefixer + cssnano with `{appName.}name.css` naming and `_` skipping, port `--images` (sharp resize sizes, svgo, copy icns/ico/gif).
+- [ ] `docs` CSS matches golden
+- [ ] `--images` produces the same file set as v1 on the example images dir
+
+### T12: Config, CLI, errors — S
+Config resolution order (`.ts` → `.js` → `.json` → `config.json` with deprecation + ignored-files warning), deep merge, all CLI flags, working `--clean`, per-page error collection, non-zero exit, "Site generated" only when everything is on disk.
+- [ ] Unit tests: resolution order, merge
+- [ ] A deliberately broken page → all failures reported, exit code ≠ 0, no "Site generated"
+
+### Checkpoint 2
+- [ ] `pnpm test:golden` passes for `docs` and `example` (zero diffs or every diff accepted with a note)
+- [ ] `pnpm example:build && pnpm docs:build` pass from a clean checkout
+
+## Phase 3: Dev loop
+
+### T13: Watch + serve — S
+Zero-dep `node:http` static server (index.html resolution, content types), watcher over content/templates/styles/public, debounced + serialized rebuilds, cache-busted template reloads.
+- [ ] Editing a template, a content file, and an SCSS file each trigger exactly one rebuild with fresh output
+- [ ] Rapid saves never overlap builds
+
+## Phase 4: Real-world rollout (the stability gate)
+
+### T14: Finish MIGRATION.md + publish `2.0.0-rc.1` — S
+- [ ] Guide covers every §2.2/§2.3/§2.4 change with before/after
+- [ ] `pnpm release` publishes under the `next` dist-tag (so `latest` stays on v1)
+
+### T15: Migrate tomhazledine.com — M
+Known migration items from the survey: rewrite `./X.js` sibling imports to `./X.jsx`; keep `import { markdown } from "jsssg"` working; `config.json` → `jsssg.config.json`; point `jsssg` dep at the rc; drop now-unneeded `react`/`react-dom` deps if nothing else uses them. Build, diff against its T2 baseline. Every diff is fixed in jsssg (→ new rc) or accepted and noted.
+- [ ] Site builds on the rc with only accepted diffs
+- [ ] Deployed and live for a soak period
+- [ ] Any gaps found are fed back into MIGRATION.md
+
+### T16: Tag `2.0.0` — XS
+- [ ] tomhazledine.com live on the latest rc
+- [ ] Full test suite + golden pass; promote to `latest`
+
+## Phase 5: 2.x follow-ons (after stable)
+Each is a separate spec addendum → plan, built on the T6 side-channel:
+- 2.1 Islands (opt-in Preact hydration)
+- 2.2 `<Image>` component (supersedes `--images`)
+- 2.3 Pagefind search (opt-in)
+
+## Risks
+
+| Risk | Impact | Mitigation |
+|------|--------|------------|
+| `registerHooks` + MDX v3 edge cases (sync hook vs async MDX compile) | High | Tracer bullet T4–T6 before parity work; Checkpoint 1 is an explicit go/no-go |
+| Real sites use features the reference sites don't (pagination, odd frontmatter) | High | Real-site baselines in T2; rc rollout in T15 |
+| rehype-highlight markup changes | Med | Adjudicate in T9 against golden |
+| Template porting effort on real sites is larger than expected | Med | MIGRATION.md drafted from T7 onward; port one site before committing to 2.0.0 |

@@ -1,0 +1,55 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## What this is
+
+JS.SSG (`jsssg`) — an opinionated static site generator published to npm. Yarn workspaces monorepo:
+
+- `jsssg/` — the SSG itself (the only package with real source code, in `jsssg/src/`)
+- `docs/` — documentation site (jsssg.org), built *with* jsssg
+- `example/` — test/demo site, also built with jsssg
+- Root `package.json` lists a `site` workspace that does not exist on disk
+
+## Commands
+
+All commands run from the repo root via workspace scripts:
+
+```sh
+yarn jsssg:build      # bundle the SSG with esbuild → jsssg/build/index.js
+yarn example:deploy   # build jsssg, then build the example site with it (end-to-end check)
+yarn example:dev      # serve example at http://localhost:1337 with watch
+yarn docs:dev         # serve docs at http://localhost:1337 with watch
+yarn docs:build       # build the docs site
+yarn clean            # remove node_modules and build outputs
+```
+
+There are no tests and no linter. Formatting follows `.prettierrc` (4-space indent, no trailing commas, `arrowParens: "avoid"`).
+
+**Verifying changes to the SSG**: `jsssg` must be rebuilt (`yarn jsssg:build`) before consumer sites pick up source changes — `docs` and `example` run the bundled `jsssg` bin, not `jsssg/src/`. `yarn example:deploy` does both steps.
+
+**Releasing**: `yarn jsssg:version:bump` (npm patch bump) then `yarn jsssg:publish`. The `docs/package.json` dependency on `jsssg` is pinned to an exact version and must be bumped to match the workspace version, otherwise yarn resolves it from the npm registry instead of linking the local workspace.
+
+## Architecture
+
+`jsssg` is a CLI (`jsssg/src/index.js` is the bin entry) bundled by esbuild into a single file with `esbuild` and `sharp` left external. The `.js` files in `src/` contain JSX — the build uses `--loader:.js=jsx`.
+
+### Entry point and module-level state
+
+`index.js` parses CLI args and `config.json` (from the *consumer site's* cwd, merged over defaults in `config.js` via `mergeDeep`) and exports them as module-level `args` and `config`. Many modules import `{ args }` from `./index.js` — there is intentional circular-import/global state here; the config/args are effectively globals.
+
+CLI flags (parsed in `args.js`, dashes stripped): `--serve`, `--watch`, `--verbose`, `--clean`, `--images`, `--port=NNNN`.
+
+### Build pipeline (`build.js`)
+
+1. Recursively read the content dir (`config.in`, default `content`), skipping the ignore dir (default `drafts`).
+2. `process-file.js`: `.md`/`.mdx` files get frontmatter parsed (YAML, `frontmatter.js`) and output paths computed (`buildPagePaths` in `io.js`, honoring `permalink` frontmatter); every other file type is copied to the output verbatim.
+3. `templates.js` loads templates from the templates dir: plain `.js` templates are function components imported directly; `.jsx` templates are transpiled on the fly by esbuild to a temp `.js` file next to the source, imported, then deleted (`jsx.js`). `.jsx` templates are keyed by **filename**; vanilla `.js` templates by their default export's **function name** (non-function default exports are ignored).
+4. `parse-site-data.js` builds the `site` object passed to every template: `config.data` spread in, plus `allPages`, `pages` (frontmatter `excludeFromCollections: true`), `posts` (everything else), and `collections` grouped by the frontmatter keys in `config.collections` (default `["categories", "tags"]`), sorted by `date` frontmatter descending.
+5. `handle-markdown.js` renders each page: `.md` via markdown-it (`markdown.js`), `.mdx` via `@mdx-js/runtime` + `renderToStaticMarkup` with all JSX templates available as MDX components and `{ page, site }` in scope. The page template is chosen by frontmatter `layout` (falling back to a template named `Main`, then a built-in default in `src/defaults/`). Pagination comes from `pagination.js`.
+6. Optional post-steps driven by config: RSS (`rss.js`), sitemap (`sitemap.js`), search index JSON (`search.js`), public-file copy, and SCSS compilation via sass + postcss (`sass.js`, only files not starting with `_`).
+7. Image optimisation (`images.js`, sharp) runs only with the `--images` flag, separate from the main build.
+
+### Consumer site shape
+
+A site using jsssg is a directory with a `config.json` (see `example/config.json` for the minimal shape, `docs/config.json` for one using `styles`), a content dir of markdown/MDX, and a templates dir of JS/JSX components. Site-wide values live under `config.data` and surface on the `site` object in templates.

@@ -1,0 +1,172 @@
+# SPEC: jsssg v2
+
+A ground-up rewrite of JS.SSG: a lean, opinionated static site generator. Markdown/MDX content in, static HTML out, JSX as the templating language. This spec is the contract for the rewrite; deviations require explicit sign-off.
+
+## 1. Objective
+
+Rebuild `jsssg` as a modern, reliable, pure-ESM TypeScript package while keeping existing sites' **content** working unchanged. Target user: the maintainer's existing blogs (running v1 for years) plus new sites; the `docs` and `example` workspaces are the reference consumers.
+
+Priority order:
+
+1. Ship lean static HTML sites — zero hosting/server complexity, zero client JS by default
+2. Markdown-based content
+3. JSX templates (Preact-rendered; JSX is the core "opinion", React is not required)
+4. MDX: JSX components inside content, rendered to static HTML at build time
+5. ESM everywhere — no CJS anywhere in source or published artifacts
+
+Stretch (phase 2, must not be architecturally precluded):
+
+- Islands-style optional interactivity for individual components (Preact hydration)
+- Happy-path image handling (`<Image>` component that registers derivatives during render)
+- Happy-path search via Pagefind (opt-in; the v1 JSON index remains the default)
+
+## 2. Compatibility contract
+
+### 2.1 Frozen: the content contract
+
+Existing sites' content directories, config values, and build output must keep working. Specifically:
+
+**Files & frontmatter.** `.md` and `.mdx` files with `---`-delimited YAML frontmatter. Honored keys and semantics (unchanged from v1): `layout`, `permalink`, `date` (`YYYY-MM-DD` string), `title`, collection keys (default `categories`, `tags`; string or array), `excludeFromCollections`, `hideFromSearch`. Files in the ignore directory (default `drafts/`) are skipped. Non-markdown files in the content dir are copied to the output verbatim.
+
+**URLs & output paths.** `content/foo/bar.md` → `build/foo/bar/index.html` with URL `/foo/bar/`. `index.md` collapses (`/index/` → `/`). `permalink` frontmatter overrides: with a file extension it is the literal output path; without, it becomes `permalink/index.html`.
+
+**Config shape.** All v1 keys with the same defaults: `appName`, `in` ("content"), `out` ("build"), `templates` ("templates"), `images` ("images"), `public` ("public"), `styles` (false), `ignore` ("drafts"), `collections` (["categories","tags"]), `search` (true), `searchFields` (["title"]), `rss` (true), `sitemap` (true), `data` ({url: localhost}). User config deep-merges over defaults.
+
+**Config file resolution** (new names, old fallback): `jsssg.config.ts` → `jsssg.config.js` (ESM default export) → `jsssg.config.json` → `config.json` (works, but logs a deprecation notice suggesting the rename — `config.json` makes Netlify mislabel projects as Hugo). If multiple exist, first match wins and a warning lists the ignored files.
+
+**The `site` object in templates and MDX.** `config.data` spread at the top level, plus `allPages` (every page), `pages` (standalone pages: those with `excludeFromCollections: true` — the about/contact/homepage kind), `posts` (everything else: the dated, collection-member content), `collections.keys` and `collections.pages` (grouped by collection key, sorted by `date` descending). Note the deliberate double duty of `excludeFromCollections`: it both excludes a page from collection groups/RSS *and* classifies it as a standalone "page" rather than a "post". A dedicated classifier key was considered and rejected — it would change frozen frontmatter semantics. v2 instead documents this clearly in the exported `Site` type and the docs site.
+
+**Output artifacts.** `feed.xml` (Atom; same element structure, absolute URLs, SVGs stripped from content), `sitemap.xml`, `search-data.json` (same shape: selected frontmatter fields + `url` + `content` as an array of ≤240-char sentence strings), public files copied verbatim, SCSS compiled to `{appName.}name.css` (files starting with `_` skipped), same autoprefixer + cssnano processing.
+
+**Markdown rendering.** markdown-it with `html: true` and plugins: anchor, attrs, footnote, deflist, implicit-figures (`figcaption: true`, `copyAttrs: "class"`), indented `code` rule disabled. MDX rendering keeps deflist, heading slugs, and code highlighting (rehype-highlight-compatible class names).
+
+**MDX bare identifiers.** v1 exposed `page` and `site` as bare identifiers inside MDX content (`{page.title}`). MDX v3 has no scope option; v2 must preserve this by injecting a `const { page, site } = props` prologue during compilation. Existing `.mdx` content must not need edits.
+
+**CLI flags.** `--serve`, `--watch`, `--port=N` (default 8080), `--verbose`, `--clean`, `--images` all keep working. `--images` keeps its v1 behavior (process the images dir; jpg/png resized to configurable sizes — default `[600, 400, 200, 160, 100]` — svg optimized, icns/ico/gif copied) until the `<Image>` component supersedes it.
+
+### 2.2 Breaking: the template contract (migration guide required)
+
+- **Templates are keyed by filename**: `templates/Article.jsx` is layout `Article`, wherever it sits under the templates dir. The component is the **default export**. (v1 already keyed `.jsx` templates by filename; only vanilla `.js` templates were keyed by function name.)
+- **Which files are templates**: under the templates dir (recursively), every `.jsx`/`.tsx` file is a template unless its filename or any parent folder (relative to the templates dir) starts with `_`. `.js`/`.ts` files are never templates — they are plain modules templates can import (utils, data, constants). `_`-prefixed `.jsx`/`.tsx` files are likewise plain modules (e.g. `_formatDate.tsx`, `_utils/Thing.jsx`), mirroring the SCSS-partial convention. A template without a default-exported component fails the build with a message suggesting the `_` prefix. Two templates with the same basename fail the build, listing both paths (v1 let the last one win silently).
+- **Template imports use real specifiers**: v1 wrote transpiled temp `.js` files beside each `.jsx`, so templates imported siblings as `./Main.js`. v2 writes no temp files; imports must name the real file (`./Main.jsx`). No resolver fallback.
+- **Runtime exports**: v1's package entry exported `markdown`, `mdx`, `version` (and leaked `args`/`config`). `markdown` is documented in the docs site ("Templates" page) and `version` is used by the docs templates; both stay. `markdown(source: string): string` renders with the same markdown-it configuration as content. `mdx`, `args`, and `config` are dropped (undocumented, unused by any reference site). The package entry is side-effect-free and separate from the CLI bin.
+- **One template type**: `.jsx` or `.tsx` Preact components. The v1 vanilla `.js` string-template type is dropped (a JSX component can still emit raw HTML via `dangerouslySetInnerHTML` where needed).
+- Props stay `{ content, page, site }` where `page` = frontmatter + `url` + `pagination` (same pagination shape: `all` plus per-collection `{ next, prev }`).
+- Layout resolution unchanged: frontmatter `layout` → template named `Main` → built-in default. Overridable built-ins keep their names: `Main`, `RSS`, `Sitemap`.
+- MDX component resolution: all templates are auto-provided as components (v1 behavior), **and** `.mdx` files may use real ESM `import` statements.
+- Preact conventions apply in templates (`className` etc. per Preact's JSX types; Preact also accepts `class`).
+
+### 2.3 Deliberate v1 bug fixes (behavior changes, sign-off recorded here)
+
+1. Ignore-dir matching becomes path-segment-based (v1 substring-matched, so `drafts` also excluded `my-drafts-post.md`; `ignorePath=false` excluded paths containing the literal string "false").
+2. Invalid frontmatter **fails the build** with a clear message (v1 copied the raw `.md` into the output).
+3. A page that fails to render fails the build with a non-zero exit code after reporting all failures (v1: unhandled rejections, partial output, exit 0). Search index entries are never `null`.
+4. `--clean` works (v1 crashed on missing imports).
+5. Pages without a `date` never crash collection sorting; they sort last.
+6. `pagination.all` is computed over `site.posts`. v1 computed it over `site.pages` (standalone pages, which rarely carry dates), making it a near-guaranteed no-op; a next/prev sequence across dated posts was evidently the intent. Neither reference site renders pagination, and tomhazledine.com only uses per-collection pagination (`page.pagination.tags.articles`), so golden masters are unaffected — but the migration guide must call it out for existing blog templates.
+
+### 2.4 Quirks to adjudicate during implementation
+
+Each must be resolved with an explicit freeze-or-fix decision recorded in the migration guide:
+
+- rehype-highlight major-version bump may change emitted class names/markup — diff against golden masters and decide.
+- `parseArgs` strips all dashes from flag names (`--fo-o` → `foo`) — keep or formalize.
+
+## 3. Architecture
+
+**Monorepo.** pnpm workspaces (`pnpm-workspace.yaml`; the phantom `site` workspace is removed). `docs` and `example` depend on `"jsssg": "workspace:*"` so the local build is always linked — this replaces the v1 chore of pinning exact versions after every release.
+
+**Package.** `jsssg` is pure ESM (`"type": "module"`), authored in TypeScript (strict, erasable-syntax style), compiled by `tsc` to `dist/` (plain ESM `.js` + `.d.ts` + source maps). No bundling, no bundled React. `bin` points at a thin CLI entry in `dist/`. Public exports: `markdown`, `version`, plus types `Config`, `Site`, `Page`, `PageProps`, `Pagination`. Published as `jsssg@2.0.0`. Node ≥ 24 (`engines` enforced; `module.registerHooks` needs ≥ 22, 24 chosen as the current LTS).
+
+**Rendering.** Preact + `preact-render-to-string`. `jsxImportSource: "preact"` everywhere (tool source, user templates, compiled MDX). Static markup only in phase 1 — no client runtime is ever emitted by default.
+
+**User-file loading.** A `node:module` hook (registered by the CLI at startup) transpiles user `.jsx`/`.tsx`/`.mdx` (and `jsssg.config.ts`) at import time via esbuild `transformSync` / `@mdx-js/mdx` compile. No temp files, ever, anywhere. Templates are real ESM modules: they can import each other, npm packages, and shared utils. Watch-mode reloads cache-bust with query strings.
+
+**Pipeline.** A programmatic `build(options): Promise<BuildResult>` is the core API; the CLI parses args/config and calls it. No module-level mutable state; args/config/paths flow as an explicit context argument. Every async operation is awaited; `fs/promises` throughout; "Site generated" prints only when everything is on disk. Each page is rendered **exactly once**; RSS and the search index reuse the rendered HTML (RSS applies its absolute-URL/SVG-strip transforms to the shared render). Errors are collected per-page and reported together.
+
+**Watch & serve.** Watcher covers content, templates, styles, and public dirs; rebuilds are debounced and serialized (no overlapping builds). Dev server is a small zero-dependency `node:http` static server (dev-only; index.html resolution + content types) replacing unmaintained `node-static`.
+
+**Dependency policy.** Runtime deps limited to: preact, preact-render-to-string, esbuild, @mdx-js/mdx + remark/rehype plugins, markdown-it + plugins, yaml, sass, postcss + autoprefixer + cssnano, sharp, svgo. Dropped: react, react-dom, @mdx-js/runtime, moment (native `Date`/`Intl` — dates are `YYYY-MM-DD` strings and Atom needs ISO 8601), xmldom (Preact's renderer escapes text children; the Atom `<content type="html">` payload is escaped text), node-static, node-watch (evaluate `node:fs` `watch` recursive vs. a maintained watcher).
+
+**Islands (phase 2 sketch, for architectural headroom only).** An island marker (wrapper component or prop) records which components need hydration during the static render; a post-render step bundles each island entry (component + preact) with esbuild and emits placeholder-targeted hydration scripts. Phase 1 must keep the render path pluggable enough for this (render-time side-channel like the `<Image>` registry) but builds none of it.
+
+## 4. Project structure
+
+```
+/                       pnpm workspace root (pnpm-workspace.yaml, .prettierrc)
+├── jsssg/              the package (TypeScript src/ → dist/)
+│   ├── src/            cli.ts, build.ts, config.ts, content/, render/, loader/, outputs/ (rss, sitemap, search), assets/ (sass, images), server/, watch/
+│   ├── tests/          unit + integration; tests/golden/ = v1-captured fixtures
+│   └── package.json    jsssg@2.0.0, type: module, bin → dist/cli.js
+├── docs/               reference consumer (jsssg: workspace:*), content frozen, templates migrated
+├── example/            reference consumer, same treatment
+└── SPEC.md, CLAUDE.md, MIGRATION.md (template-author guide, written during implementation)
+```
+
+Exact module boundaries inside `src/` are the implementer's call; the constraint is no circular imports and no module-level state.
+
+## 5. Commands
+
+Root scripts (pnpm):
+
+```sh
+pnpm build          # tsc-compile the jsssg package
+pnpm test           # unit + golden-master integration tests
+pnpm test:unit      # unit tests only (vitest)
+pnpm test:golden    # build example+docs with local jsssg, diff against golden fixtures
+pnpm dev            # tsc --watch the package
+pnpm docs:dev       # serve docs at :1337 with watch (uses local jsssg via workspace link)
+pnpm docs:build     # build the docs site
+pnpm example:dev    # serve example at :1337 with watch
+pnpm example:build  # build the example site
+pnpm release        # version bump + publish (updates nothing in consumers; workspace:* handles linking)
+```
+
+## 6. Code style
+
+- Prettier per existing `.prettierrc` (4-space indent, no trailing commas, `arrowParens: "avoid"`)
+- TypeScript strict mode; erasable-syntax-only TS (no enums/namespaces/parameter properties)
+- Small functional modules; dependencies passed explicitly (context object), never imported as globals
+- No classes unless genuinely stateful; no clever reduce-spread accumulators on hot paths (v1's O(n²) pattern)
+- Comments only for constraints the code can't express
+
+## 7. Testing strategy
+
+**Golden masters first (before any v2 code).** Build `docs` and `example` with published v1 (`jsssg@0.1.15`), commit the normalized output as `jsssg/tests/golden/`. The integration suite builds both sites with the local v2 and diffs against the fixtures. Every diff is either a bug or a spec-sanctioned change (§2.3/§2.4) explicitly accepted by regenerating the fixture with a note. HTML comparison normalizes insignificant whitespace; feed/sitemap/search compared structurally.
+
+**Unit tests (vitest)** for the pure logic: URL/path building (permalink edge cases, `index` collapsing), frontmatter parsing (missing frontmatter, `---` hr in body, invalid YAML), config resolution order + deep merge, collection grouping/sorting (dateless pages, string-vs-array keys), pagination, search sentence chunking.
+
+**Consumer verification.** `pnpm example:build && pnpm docs:build` must pass from a clean checkout; this is the pre-release gate along with the full test suite.
+
+No test for the SSG may depend on network access.
+
+## 8. Boundaries
+
+**Always:**
+- Preserve the frozen content contract (§2.1); golden-master diffs require explicit acceptance
+- Fail the whole build loudly (non-zero exit) on any page/asset error
+- Pure ESM in source and published artifacts
+- Render each page exactly once per build
+
+**Ask first:**
+- Any change to output HTML structure, URLs, feed/sitemap/search formats beyond §2.3/§2.4
+- Adding any runtime dependency beyond §3's list
+- Any change to frozen frontmatter/config semantics
+- Regenerating golden fixtures
+
+**Never:**
+- CJS artifacts, `require`, or dual-format publishing
+- Temp files written into the user's source directories
+- Silent partial builds or swallowed errors
+- React as a dependency
+- Client-side JavaScript in default output (islands are opt-in, phase 2)
+- Editing content files in `docs/` or `example/` to make v2 pass (templates may be migrated; content may not)
+
+## 9. Assumptions (confirmed by maintainer, 2026-10-24)
+
+1. Published as `jsssg@2.0.0` under the same npm name
+2. Node ≥ 24 minimum
+3. Vitest as the test runner (dev-dependency only; "lean" applies to shipped sites, not devDeps)
+4. v1 source survives only in git history once golden fixtures are captured — no `legacy/` directory
+5. `docs`/`example` template migration to the new contract happens as part of this project and doubles as the migration guide's worked example
+6. Phase 1 excludes islands, `<Image>`, and Pagefind entirely; they are specced only as architectural headroom
