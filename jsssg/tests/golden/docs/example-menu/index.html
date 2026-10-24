@@ -1,0 +1,97 @@
+<!DOCTYPE html><html lang="en"><head><meta charSet="UTF-8"/><title>JS.SSG</title><meta charSet="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><link href="/app.css" rel="stylesheet"/><link rel="preconnect" href="https://fonts.googleapis.com"/><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="true"/><link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:ital,wght@0,100..900;1,100..900&amp;display=swap" rel="stylesheet"/><link href="/hljs.github-dark-dimmed.css" rel="stylesheet"/><link rel="shortcut icon" href="/favicon.png"/><link rel="shortcut icon" href="/favicon.ico"/></head><body class="outer"><aside class="sidebar"><a href="/" class="sidebar__home-link"><span class="hidden--visually">JS.SSG</span></a><input class="sidebar__menu-checkbox" type="checkbox" id="show-menu"/><label class="sidebar__toggle" for="show-menu"><span class="hidden--visually">Show Menu</span></label><label class="sidebar__mask" for="show-menu"><span class="hidden--visually">Hide Menu</span></label><div class="sidebar__inner"><div class="sidebar__scrollable stack"><header><h2 class="header__title"><a href="/"><span class="header__title--gradient">JS.SSG</span> <span class="header__title__suffix">Docs</span></a></h2></header><nav class="menu stack--small" role="navigation"><details class="menu-details"><summary class="menu-details-summary ">Overview</summary><ul><li class="menu-item "><a href="/">Home</a></li><li class="menu-item "><a href="/manifesto/">Manifesto</a></li></ul></details><details class="menu-details"><summary class="menu-details-summary ">Getting Started</summary><ul><li class="menu-item "><a href="/getting-started-content/">1. Content</a></li><li class="menu-item "><a href="/getting-started-templates/">2. Templates</a></li><li class="menu-item "><a href="/getting-started-assets/">3. Assets</a></li></ul></details><details class="menu-details"><summary class="menu-details-summary ">Features</summary><ul><li class="menu-item "><a href="/feature-jsx-templates/">JSX Templates</a></li><li class="menu-item "><a href="/feature-js-templates/">JS Templates</a></li><li class="menu-item "><a href="/features/collections/">Collections</a></li><li class="menu-item "><a href="/features/mdx/">MDX content</a></li></ul></details><details class="menu-details" open=""><summary class="menu-details-summary current">Code Examples</summary><ul><li class="menu-item "><a href="/example-master-layout/">Master Layout</a></li><li class="menu-item menu-item__current"><span class="menu-item__indicator"></span><a href="/example-menu/">Menu</a></li></ul></details><details class="menu-details"><summary class="menu-details-summary ">Advanced</summary><ul><li class="menu-item "><a href="/commands/">Commands</a></li><li class="menu-item "><a href="/configuration/">Configuration</a></li></ul></details></nav><label class="sidebar__toggle--inner" for="show-menu"><span class="hidden--visually">Hide Menu</span></label></div></div></aside><main class="main"><div class="container stack"><h1>Code example: creating a site menu</h1><div class="stack"><p>Most websites need a menu to allow users to navigate between pages. There are many ways to achieve this in JS.SSG, and in this example we&#x27;re creating a custom <code>Menu</code> component that reads all the pages in your JS.SSG project and creates menu items for each of them.</p><ol><li><a href="#getting-all-the-pages">Getting all the pages</a></li><li><a href="#the-menu-component">The Menu component</a></li><li><a href="#filtering-the-pages-included-in-the-menu">Filtering the pages included in the menu</a></li></ol><h2 id="getting-all-the-pages">Getting all the pages</h2><p>Every <a href="/feature-jsx-templates#layouts">layout component</a> is passed a <code>site</code> prop that contains info about the site in general, including all the pages within the site. These can be accessed using the <code>site.allPages</code> value.</p><p>In this example layout, <code>SimpleLayout</code>, we&#x27;re passing in <code>site.allPages</code> to our <code>Menu</code> component as a prop called <code>pages</code> <em>(We&#x27;ll write this <code>Menu</code> component in the <a href="#the-menu-component">next section</a>)</em>.</p><p>We&#x27;re also including the URL for the page being rendered as prop called <code>current</code>. This will allow us to change how we render the currently-active item in the menu.</p><pre><code class="hljs language-jsx"><span class="hljs-comment">// SimpleLayout.jsx</span>
+<span class="hljs-keyword">import</span> <span class="hljs-title class_">Menu</span> <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;./Menu.js&quot;</span>;
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> ({ content, page, site }) =&gt; (
+    <span class="xml"><span class="hljs-tag">&lt;<span class="hljs-name">html</span> <span class="hljs-attr">lang</span>=<span class="hljs-string">&quot;en&quot;</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">head</span>&gt;</span>
+            <span class="hljs-tag">&lt;<span class="hljs-name">title</span>&gt;</span>{site.title}<span class="hljs-tag">&lt;/<span class="hljs-name">title</span>&gt;</span>
+        <span class="hljs-tag">&lt;/<span class="hljs-name">head</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">body</span>&gt;</span>
+            <span class="hljs-tag">&lt;<span class="hljs-name">Menu</span> <span class="hljs-attr">pages</span>=<span class="hljs-string">{site.allPages}</span> <span class="hljs-attr">current</span>=<span class="hljs-string">{page.url}</span> /&gt;</span>
+            <span class="hljs-tag">&lt;<span class="hljs-name">h1</span>&gt;</span>{page.title}<span class="hljs-tag">&lt;/<span class="hljs-name">h1</span>&gt;</span>
+            <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">dangerouslySetInnerHTML</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">__html:</span> <span class="hljs-attr">content</span> }} /&gt;</span>
+        <span class="hljs-tag">&lt;/<span class="hljs-name">body</span>&gt;</span>
+    <span class="hljs-tag">&lt;/<span class="hljs-name">html</span>&gt;</span></span>
+);
+</code></pre><div class="callout stack--small" id="note-anon"><div class="markdown-stuff"><p>For these examples we're using <a href="/feature-jsx-templates">JSX templates</a>, but the same priciples apply to vanilla <a href="/feature-js-templates">JS templates</a>. The only change required would be to refactor JSX syntax into pure JS template strings (for example <code>return &lt;h1&gt;{title}&lt;/h1&gt;;</code> would become <code>return `&lt;h1&gt;${title}&lt;/h1&gt;`;</code>).</p>
+</div></div><h2 id="the-menu-component">The Menu component</h2><p>Our Menu component consists of two parts:</p><ol><li>A <code>MenuItem</code> component to handle rendering each menu item</li><li>The <code>Menu</code> component itself, which generates the full list of menu items and renders them inside a <code>&lt;nav&gt;</code> element.</li></ol><p>A few things to note about these components:</p><ul><li>Every menu item needs a unique <code>key</code> (just like when dealing with arrays of components within React)</li><li>To determine if a menu item is the &quot;current&quot; page being rendered, we&#x27;re comparing the current page&#x27;s <code>url</code> with the menu item&#x27;s URL which we passed into the <code>Menu</code> as the <code>current</code> prop (<code>current={page.url === current}</code>).</li><li>For this example, we&#x27;re writing the <code>MenuItem</code> component with the <code>Menu.jsx</code> component file. You could easily extract this compontent into its own file if you prefer.</li></ul><pre><code class="hljs language-jsx"><span class="hljs-comment">// Menu.jsx</span>
+<span class="hljs-keyword">const</span> <span class="hljs-title function_">MenuItem</span> = (<span class="hljs-params">{ page, current }</span>) =&gt; {
+    <span class="hljs-keyword">const</span> itemClass = current ? <span class="hljs-string">&quot;menu-item--current&quot;</span> : <span class="hljs-string">&quot;menu-item&quot;</span>;
+    <span class="hljs-keyword">return</span> (
+        <span class="xml"><span class="hljs-tag">&lt;<span class="hljs-name">li</span>&gt;</span>
+            <span class="hljs-tag">&lt;<span class="hljs-name">a</span> <span class="hljs-attr">href</span>=<span class="hljs-string">{page.url}</span> <span class="hljs-attr">className</span>=<span class="hljs-string">{itemClass}</span>&gt;</span>
+                {page.title}
+            <span class="hljs-tag">&lt;/<span class="hljs-name">a</span>&gt;</span>
+        <span class="hljs-tag">&lt;/<span class="hljs-name">li</span>&gt;</span></span>
+    );
+};
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> ({ pages, current }) =&gt; {
+    <span class="hljs-keyword">const</span> menuItems = pages.<span class="hljs-title function_">map</span>(<span class="hljs-function"><span class="hljs-params">page</span> =&gt;</span> (
+        <span class="xml"><span class="hljs-tag">&lt;<span class="hljs-name">MenuItem</span>
+            <span class="hljs-attr">key</span>=<span class="hljs-string">{</span>`<span class="hljs-attr">menu-item-</span>${<span class="hljs-attr">page.url</span>}`}
+            <span class="hljs-attr">page</span>=<span class="hljs-string">{page}</span>
+            <span class="hljs-attr">current</span>=<span class="hljs-string">{page.url</span> === <span class="hljs-string">current}</span>
+        /&gt;</span></span>
+    ));
+
+    <span class="hljs-keyword">return</span> (
+        <span class="xml"><span class="hljs-tag">&lt;<span class="hljs-name">nav</span> <span class="hljs-attr">className</span>=<span class="hljs-string">&quot;menu&quot;</span> <span class="hljs-attr">role</span>=<span class="hljs-string">&quot;navigation&quot;</span>&gt;</span>
+            <span class="hljs-tag">&lt;<span class="hljs-name">ul</span>&gt;</span>{menuItems}<span class="hljs-tag">&lt;/<span class="hljs-name">ul</span>&gt;</span>
+        <span class="hljs-tag">&lt;/<span class="hljs-name">nav</span>&gt;</span></span>
+    );
+};
+</code></pre><h2 id="filtering-the-pages-included-in-the-menu">Filtering the pages included in the menu</h2><p>You don&#x27;t have to pass in <em>all</em> the pages to the menu. There are several methods you can use to filter the pages included in the menu.</p><ol><li><a href="#hard-coding">Hard coding</a></li><li><a href="#a-custom-filter-function">A custom filter function</a></li><li><a href="#using-collections">Using collections</a></li></ol><h3 id="hard-coding">Hard coding</h3><p>You can always hard-code the menu in your template, and only rely on dynamic props to determine the <code>current</code> item. You don&#x27;t even need to change the example code for the <code>Menu</code> component; you can swap the dynamic <code>site.allPages</code> array with a hard-coded <code>menuPages</code> array:</p><pre><code class="hljs language-jsx"><span class="hljs-comment">// SimpleLayout.jsx</span>
+<span class="hljs-keyword">import</span> <span class="hljs-title class_">Menu</span> <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;./Menu.js&quot;</span>;
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> ({ content, page, site }) =&gt; {
+    <span class="hljs-keyword">const</span> menuPages = [
+        {
+            <span class="hljs-attr">url</span>: <span class="hljs-string">&quot;/path-to-page-one&quot;</span>,
+            <span class="hljs-attr">title</span>: <span class="hljs-string">&quot;Page One&quot;</span>
+        },
+        {
+            <span class="hljs-attr">url</span>: <span class="hljs-string">&quot;/path-to-page-two&quot;</span>,
+            <span class="hljs-attr">title</span>: <span class="hljs-string">&quot;Page Two&quot;</span>
+        }
+        <span class="hljs-comment">// etc...</span>
+    ];
+
+    <span class="hljs-keyword">return</span> (
+        <span class="xml"><span class="hljs-tag">&lt;<span class="hljs-name">html</span> <span class="hljs-attr">lang</span>=<span class="hljs-string">&quot;en&quot;</span>&gt;</span>
+            <span class="hljs-tag">&lt;<span class="hljs-name">head</span>&gt;</span>
+                <span class="hljs-tag">&lt;<span class="hljs-name">title</span>&gt;</span>{site.title}<span class="hljs-tag">&lt;/<span class="hljs-name">title</span>&gt;</span>
+            <span class="hljs-tag">&lt;/<span class="hljs-name">head</span>&gt;</span>
+            <span class="hljs-tag">&lt;<span class="hljs-name">body</span>&gt;</span>
+                <span class="hljs-tag">&lt;<span class="hljs-name">Menu</span> <span class="hljs-attr">pages</span>=<span class="hljs-string">{menuPages}</span> <span class="hljs-attr">current</span>=<span class="hljs-string">{page.url}</span> /&gt;</span>
+            <span class="hljs-tag">&lt;/<span class="hljs-name">body</span>&gt;</span>
+        <span class="hljs-tag">&lt;/<span class="hljs-name">html</span>&gt;</span></span>
+    );
+};
+</code></pre><h3 id="a-custom-filter-function">A custom filter function</h3><p>You could filter the <code>pages</code> array with the <code>Menu</code> component by using the <code>.filter()</code> array method.</p><p>In this example, we&#x27;re checking for a frontmatter value on the page called <code>hideFromMenu</code> (this can be any frontmatter value you like) and if that value is <code>true</code> we filter that page out of the <code>pages</code> array.</p><pre><code class="hljs language-jsx"><span class="hljs-keyword">const</span> <span class="hljs-title function_">menuFilter</span> = page =&gt; {
+    <span class="hljs-keyword">if</span> (page.<span class="hljs-property">frontmatter</span>.<span class="hljs-property">hideFromMenu</span>) {
+        <span class="hljs-comment">// If the condition is met, exclude `page` from the list</span>
+        <span class="hljs-keyword">return</span> <span class="hljs-literal">false</span>;
+    }
+    <span class="hljs-keyword">return</span> <span class="hljs-literal">true</span>;
+};
+
+<span class="hljs-keyword">const</span> menuItems = pages
+    .<span class="hljs-title function_">filter</span>(menuFilter)
+    .<span class="hljs-title function_">map</span>(<span class="hljs-function"><span class="hljs-params">page</span> =&gt;</span> (
+        <span class="xml"><span class="hljs-tag">&lt;<span class="hljs-name">MenuItem</span>
+            <span class="hljs-attr">key</span>=<span class="hljs-string">{</span>`<span class="hljs-attr">menu-item-</span>${<span class="hljs-attr">page.url</span>}`}
+            <span class="hljs-attr">page</span>=<span class="hljs-string">{page}</span>
+            <span class="hljs-attr">current</span>=<span class="hljs-string">{page.url</span> === <span class="hljs-string">current}</span>
+        /&gt;</span></span>
+    ));
+</code></pre><div class="callout stack--small" id="note-anon"><div class="markdown-stuff"><p>This <code>menuFilter</code> function has been writen verbosely to best illustrate the basic concept. In production code, this could be writen as a one-liner in the <code>const menuItems</code> declaration:</p>
+<p><code>.filter(page =&gt; !page.frontmatter.hideFromMenu)</code></p>
+</div></div><h3 id="using-collections">Using collections</h3><p>The <code>site.allPages</code> value returns all the pages in the project, but there are alternative values that could be used. All <a href="/features/taxonomies">collections</a> (tags, categories, and custom taxonomies) create a list of pages that can be used for a menu. These are accessed through the <code>site.collections.pages</code> value.</p><p>For example, you could add a tag called <code>menu</code> to the pages you want to include in your menu.</p><pre><code>---
+title: Example Page
+tags: &quot;menu&quot;
+---
+
+Ad enim velit mollit consectetur et aliqua aliquip.
+</code></pre><p>That page will then appear in the <code>site.collections.pages.tags.menu</code> array, which you can then use in place of <code>site.allPages</code>.</p><pre><code class="hljs language-jsx">&lt;<span class="hljs-title class_">Menu</span> pages={site.<span class="hljs-property">collections</span>.<span class="hljs-property">pages</span>.<span class="hljs-property">tags</span>.<span class="hljs-property">menu</span>} current={page.<span class="hljs-property">url</span>} /&gt;
+</code></pre></div></div></main><script defer="" data-domain="jsssg.org" src="https://plausible.io/js/script.js"></script></body></html>

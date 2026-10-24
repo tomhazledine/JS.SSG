@@ -1,0 +1,50 @@
+# Golden fixtures
+
+`docs/` and `example/` are the output of building the reference sites with the published **jsssg@0.1.15** (identical to this repo's v1 source at `8320f8a`). v2 output is diffed against them; see SPEC.md §7.
+
+Fixtures are stored raw. Insignificant differences are removed at compare time by `diff.mjs`, so changing the normalization never means regenerating a fixture. Regenerating fixtures requires sign-off (SPEC.md §8).
+
+## Capturing
+
+v1 needs `react` resolvable from the site to load `.jsx` templates. Without it, v1 silently falls back to its default layout. `capture-v1.sh` refuses to capture if v1 reports template or MDX component errors.
+
+```sh
+# one-off v1 install, outside the repo
+mkdir -p /path/to/v1 && cd /path/to/v1
+echo '{"private":true,"type":"module"}' > package.json
+npm install jsssg@0.1.15 moment@2 react@18.2.0 react-dom@18.2.0
+
+# from the repo root
+jsssg/tests/golden/capture-v1.sh docs    jsssg/tests/golden/docs    /path/to/v1/node_modules
+jsssg/tests/golden/capture-v1.sh example jsssg/tests/golden/example /path/to/v1/node_modules
+```
+
+tomhazledine.com's baseline lives outside this repo, gitignored in the site repo, and uses the site's own `node_modules`:
+
+```sh
+jsssg/tests/golden/capture-v1.sh ../tomhazledine_jsssg ../tomhazledine_jsssg/.v1-golden ../tomhazledine_jsssg/node_modules --images
+```
+
+## Comparing
+
+```sh
+node jsssg/tests/golden/diff.mjs <expected-dir> <actual-dir> [--exists-only=glob,...] [--ignore=glob,...] [--json]
+```
+
+`compareDirs` is also exported for the test suite. Comparison by file type:
+
+| Type | Compared as |
+|------|-------------|
+| `.html`, `.xml`, `.svg` | Whitespace collapsed (except inside `<pre>`/`<textarea>`), comments dropped, attributes sorted, `attr=""` ≡ `attr`, entities decoded (except `&lt;` `&gt;` `&amp;`) |
+| `.json` | Parsed, keys sorted |
+| `.css` | Exact after trim |
+| `.png`, `.jpg`, `.gif` | Format + pixel dimensions (encoder versions change bytes) |
+| everything else | sha256 |
+
+Known nondeterminism:
+
+- **tomhazledine.com:** `tomhazledine.app.css` uses Sass `random()`, so compare it with `--exists-only=tomhazledine.app.css`.
+
+Both reference sites are byte-for-byte deterministic across v1 builds.
+
+Known v1 quirk baked into the fixtures: `example/post-without-a-layout/` renders v1's built-in fallback template because `example` has no `Main` template.

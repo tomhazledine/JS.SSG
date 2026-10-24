@@ -1,0 +1,157 @@
+<!DOCTYPE html><html lang="en"><head><meta charSet="UTF-8"/><title>JS.SSG</title><meta charSet="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><link href="/app.css" rel="stylesheet"/><link rel="preconnect" href="https://fonts.googleapis.com"/><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="true"/><link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:ital,wght@0,100..900;1,100..900&amp;display=swap" rel="stylesheet"/><link href="/hljs.github-dark-dimmed.css" rel="stylesheet"/><link rel="shortcut icon" href="/favicon.png"/><link rel="shortcut icon" href="/favicon.ico"/></head><body class="outer"><aside class="sidebar"><a href="/" class="sidebar__home-link"><span class="hidden--visually">JS.SSG</span></a><input class="sidebar__menu-checkbox" type="checkbox" id="show-menu"/><label class="sidebar__toggle" for="show-menu"><span class="hidden--visually">Show Menu</span></label><label class="sidebar__mask" for="show-menu"><span class="hidden--visually">Hide Menu</span></label><div class="sidebar__inner"><div class="sidebar__scrollable stack"><header><h2 class="header__title"><a href="/"><span class="header__title--gradient">JS.SSG</span> <span class="header__title__suffix">Docs</span></a></h2></header><nav class="menu stack--small" role="navigation"><details class="menu-details"><summary class="menu-details-summary ">Overview</summary><ul><li class="menu-item "><a href="/">Home</a></li><li class="menu-item "><a href="/manifesto/">Manifesto</a></li></ul></details><details class="menu-details" open=""><summary class="menu-details-summary current">Getting Started</summary><ul><li class="menu-item "><a href="/getting-started-content/">1. Content</a></li><li class="menu-item menu-item__current"><span class="menu-item__indicator"></span><a href="/getting-started-templates/">2. Templates</a></li><li class="menu-item "><a href="/getting-started-assets/">3. Assets</a></li></ul></details><details class="menu-details"><summary class="menu-details-summary ">Features</summary><ul><li class="menu-item "><a href="/feature-jsx-templates/">JSX Templates</a></li><li class="menu-item "><a href="/feature-js-templates/">JS Templates</a></li><li class="menu-item "><a href="/features/collections/">Collections</a></li><li class="menu-item "><a href="/features/mdx/">MDX content</a></li></ul></details><details class="menu-details"><summary class="menu-details-summary ">Code Examples</summary><ul><li class="menu-item "><a href="/example-master-layout/">Master Layout</a></li><li class="menu-item "><a href="/example-menu/">Menu</a></li></ul></details><details class="menu-details"><summary class="menu-details-summary ">Advanced</summary><ul><li class="menu-item "><a href="/commands/">Commands</a></li><li class="menu-item "><a href="/configuration/">Configuration</a></li></ul></details></nav><label class="sidebar__toggle--inner" for="show-menu"><span class="hidden--visually">Hide Menu</span></label></div></div></aside><main class="main"><div class="container stack"><h1>Getting Started: Working With Templates</h1><div class="stack"><p>This is part 2 of the 3-part Getting Started Guide. This page shows you how to create templates to customise how your content is displayed.</p><p>Part 1 covers <a href="/getting-started-content">working with content</a> and part 3 covers <a href="/getting-started-assets">working with assets</a>.</p><hr/><ol><li><a href="#overview">Overview</a></li><li><a href="#jsx-templates">JSX templates</a></li><li><a href="#jsx-components">JSX components</a></li><li><a href="#import-tools-and-utilities">Import tools and utilities</a></li><li><a href="#vanilla-js-templates">Vanilla JS templates</a></li><li><a href="#vanilla-js-components">Vanilla JS components</a></li></ol><h2 id="overview">Overview</h2><p>Templates are what JS.SSG uses to display content. They turn the raw content from Mardown files into a defined HTML structure.</p><p>Templates in JS.SSG are nothing more than JavaScript functions that return a string of HTML. The content of the page is passed into the function and the template author is then free to do whatever they like with that content. By design, JS.SSG templates are open-ended and flexible. The &quot;happy path&quot; for JS.SSG is to use JSX to create templates and components, but you can use <a href="#vanilla-js-templates">vanilla JavaScript templates</a> if you prefer.</p><div class="callout stack--small" id="note-what-is-jsx"><h4><p>What is JSX?</p>
+</h4><div class="markdown-stuff"><p>JSX is an extension to JavaScript that allows developers to write JS code with HTML-like syntax, making it easier to write and maintain complex UIs. JSX code is compiled into regular JavaScript that can be run in a web browser or other JavaScript runtime environment. This allows developers to use the power and flexibility of JavaScript to create interactive UIs while still using familiar HTML-like syntax to define their structure.</p>
+</div></div><h2 id="jsx-templates">JSX templates</h2><h3 id="create-a-template-file">Create a template file</h3><p>To apply a custom template to one of your Markdown pages, create a file called <code>Post.jsx</code> in a folder called <code>templates/</code> in the root of your project.</p><pre><code>├── content/ &lt;--- markdown files go in here
+├── templates/
+|   └── Post.jsx &lt;--- the new template file
+└── package.json
+</code></pre><h3 id="write-a-template">Write a template</h3><p>In the new <code>Post.js</code> file, write your template function and export it as the default export.</p><p>All templates are initialised with three paramaters:</p><ol><li><code>content</code> - the content of the page as a string of HTML</li><li><code>page</code> - an object containing all the frontmatter from the Markdown file</li><li><code>site</code> - an object containing metadata about the site as a whole (root url, site title, etc.)</li></ol><pre><code class="hljs language-jsx"><span class="hljs-keyword">const</span> <span class="hljs-title function_">Post</span> = (<span class="hljs-params">{ content, page, site }</span>) =&gt; {
+    <span class="hljs-keyword">return</span> (
+        <span class="xml"><span class="hljs-tag">&lt;<span class="hljs-name">html</span> <span class="hljs-attr">lang</span>=<span class="hljs-string">&quot;en&quot;</span>&gt;</span>
+            <span class="hljs-tag">&lt;<span class="hljs-name">body</span>&gt;</span>
+                <span class="hljs-tag">&lt;<span class="hljs-name">h1</span>&gt;</span>{page.title}<span class="hljs-tag">&lt;/<span class="hljs-name">h1</span>&gt;</span>
+                <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">dangerouslySetInnerHTML</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">__html:</span> <span class="hljs-attr">content</span> }} /&gt;</span>
+                <span class="hljs-tag">&lt;<span class="hljs-name">a</span> <span class="hljs-attr">href</span>=<span class="hljs-string">{site.url}</span>&gt;</span>Home<span class="hljs-tag">&lt;/<span class="hljs-name">a</span>&gt;</span>
+            <span class="hljs-tag">&lt;/<span class="hljs-name">body</span>&gt;</span>
+        <span class="hljs-tag">&lt;/<span class="hljs-name">html</span>&gt;</span></span>
+    );
+};
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-title class_">Post</span>;
+</code></pre><div class="callout stack--small" id="note-why-do-we-need-to-use-dangerouslysetinnerhtml"><h4><p>Why do we need to use <code>dangerouslySetInnerHTML</code>?</p>
+</h4><div class="markdown-stuff"><p>The page's markdown has already been converted to HTML before being passed as <code>content</code> to the template, so wrapping it in <code>dangerouslySetInnerHTML</code> ensures that HTML is rendered correctly in the final file</p>
+</div></div><h3 id="apply-the-template-to-a-page">Apply the template to a page</h3><p>To apply the new template file to a page, we&#x27;ll use the <code>layout</code> frontmatter item. Templates are identified within JS.SSG by their filename, so if your template file is <code>Post.jsx</code> then we set the page&#x27;s layout to be &quot;Post&quot; (note: capitalisation is important).</p><pre><code>---
+title: My First Blog Post
+layout: Post
+---
+
+Welcome to my first blog post! This is a placeholder post that...
+</code></pre><p>Now when you run <code>yarn jsssg --serve</code> the Post template will be applied to that page.</p><div class="callout stack--small" id="note-do-we-call-them-layouts-or-templates"><h4><p>Do we call them Layouts or Templates?</p>
+</h4><div class="markdown-stuff"><p>The terms &quot;layout&quot; and &quot;template&quot; can often seem interchangeable, and in many ways they are. &quot;Layout&quot; refers to the overall structure and design of a web page, while &quot;template&quot; refers to a specific, reusable file that defines the structure of a particular section of the layout. In other words, a layout defines the overall appearance of a web page, while a template defines the structure of a specific part of the page. So we write <em>template</em> files, but apply a <em>layout</em> to a markdown file.</p>
+</div></div><h2 id="jsx-components">JSX Components</h2><p>One of the primary benefits of using any templating framework is the ability to split up your code for ease of reuse. After all, you don&#x27;t want to have to re-write your header and footer for every page. Components are great way to acheive this, and JSX component specifically have the added benefit of being useable within MDX files too!</p><h3 id="components-are-just-small-templates">Components are just small templates</h3><p>Alternatively, you could say that templates are just large components 😉</p><p>Creating a component is exactly the same process as creating a template. Write a <code>.jsx</code> file for your component and export a default function that returns some JSX.</p><pre><code>├── templates/
+|   ├── Header.jsx
+|   └── Post.jsx
+</code></pre><pre><code class="hljs language-jsx"><span class="hljs-comment">// Header.jsx</span>
+<span class="hljs-keyword">const</span> <span class="hljs-title function_">Header</span> = (<span class="hljs-params">{ url, title }</span>) =&gt; {
+    <span class="hljs-keyword">return</span> (
+        <span class="xml"><span class="hljs-tag">&lt;<span class="hljs-name">header</span>&gt;</span>
+            <span class="hljs-tag">&lt;<span class="hljs-name">h2</span>&gt;</span>
+                <span class="hljs-tag">&lt;<span class="hljs-name">a</span> <span class="hljs-attr">href</span>=<span class="hljs-string">{url}</span>&gt;</span>{title}<span class="hljs-tag">&lt;/<span class="hljs-name">a</span>&gt;</span>
+            <span class="hljs-tag">&lt;/<span class="hljs-name">h2</span>&gt;</span>
+        <span class="hljs-tag">&lt;/<span class="hljs-name">header</span>&gt;</span></span>
+    );
+};
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-title class_">Header</span>;
+</code></pre><pre><code class="hljs language-jsx"><span class="hljs-comment">// Post.jsx</span>
+<span class="hljs-keyword">import</span> <span class="hljs-title class_">Header</span> <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;./Header.js&quot;</span>;
+
+<span class="hljs-keyword">const</span> <span class="hljs-title function_">Post</span> = (<span class="hljs-params">{ content, page, site }</span>) =&gt; {
+    <span class="hljs-keyword">return</span> (
+        <span class="xml"><span class="hljs-tag">&lt;<span class="hljs-name">html</span> <span class="hljs-attr">lang</span>=<span class="hljs-string">&quot;en&quot;</span>&gt;</span>
+            <span class="hljs-tag">&lt;<span class="hljs-name">body</span>&gt;</span>
+                <span class="hljs-tag">&lt;<span class="hljs-name">Header</span> <span class="hljs-attr">url</span>=<span class="hljs-string">{site.url}</span> <span class="hljs-attr">title</span>=<span class="hljs-string">{site.title}</span> /&gt;</span>
+                <span class="hljs-tag">&lt;<span class="hljs-name">h1</span>&gt;</span>{page.title}<span class="hljs-tag">&lt;/<span class="hljs-name">h1</span>&gt;</span>
+                <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">dangerouslySetInnerHTML</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">__html:</span> <span class="hljs-attr">content</span> }} /&gt;</span>
+            <span class="hljs-tag">&lt;/<span class="hljs-name">body</span>&gt;</span>
+        <span class="hljs-tag">&lt;/<span class="hljs-name">html</span>&gt;</span></span>
+    );
+};
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-title class_">Post</span>;
+</code></pre><h3 id="things-to-bear-in-mind-when-writing-jsx-templates">Things to bear in mind when writing JSX templates</h3><p>There are a few small differences to remember when writing JSX templates instead of vanilla JS ones:</p><h4 id="no-doctype-html">No <code>&lt;!DOCTYPE html&gt;</code>.</h4><p>By default JSX makes adding a <code>DOCTYPE</code> a bit tricky, so JS.SSG adds that for you automatically. You don&#x27;t need to include it in JSX templates.</p><h4 id="write-components-with-jsx-file-extension-but-import-them-with-js">Write components with <code>.jsx</code> file extension, but import them with <code>.js</code>.</h4><p>Due to the way JS.SSG transpiles components, we need to import them as <code>.js</code> files even though they are written as <code>.jsx</code>:</p><p>If your templates file looks like this:</p><pre><code>├── templates/
+|   ├── Header.jsx
+|   └── Post.jsx
+</code></pre><p>You need to import <code>Header</code> like this:</p><pre><code class="hljs language-jsx"><span class="hljs-comment">// Post.jsx</span>
+<span class="hljs-keyword">import</span> <span class="hljs-title class_">Header</span> <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;./Header.js&quot;</span>;
+
+<span class="hljs-keyword">const</span> <span class="hljs-title function_">Post</span> = (<span class="hljs-params">{ content, page, site }</span>) =&gt; {
+    <span class="hljs-keyword">return</span> (
+        <span class="xml"><span class="hljs-tag">&lt;<span class="hljs-name">html</span> <span class="hljs-attr">lang</span>=<span class="hljs-string">&quot;en&quot;</span>&gt;</span>
+            <span class="hljs-tag">&lt;<span class="hljs-name">body</span>&gt;</span>
+                <span class="hljs-tag">&lt;<span class="hljs-name">Header</span> /&gt;</span>
+                // the rest of your template...
+            <span class="hljs-tag">&lt;/<span class="hljs-name">body</span>&gt;</span>
+        <span class="hljs-tag">&lt;/<span class="hljs-name">html</span>&gt;</span></span>
+    );
+};
+</code></pre><div class="callout stack--small" id="note-components-are-simpler-with-jsx"><h4><p>Components are simpler with JSX</p>
+</h4><div class="markdown-stuff"><p>You can write <a href="#vanilla-js-components">vanilla JS components</a>, but things look much cleaner and simpler in JSX. If you like to structure your HTML with components, then <a href="#jsx-templates">JSX Templates</a> are the recommended method for doing so.</p>
+</div></div><h2 id="import-tools-and-utilities">Import tools and utilities</h2><p>You don&#x27;t just need to import components; you can import other things too. Because JS.SSG&#x27;s templates and components are all &quot;just JS&quot;, you can do anything in them that you can in any JS file.</p><h3 id="convert-raw-markdown-into-html-with-the-built-in-markdown-function">Convert raw Markdown into HTML with the built-in <code>markdown</code> function</h3><p>While the main <code>content</code> of your page is converted from Markdown to HTML automatically, you may want to convert <em>other</em> Markdown strings into HTML (perhaps you&#x27;ve stored an <code>excerpt</code> in the page&#x27;s frontmatter?). JS.SSG provides a <code>markdown</code> function that you can use within your templates. Just <code>import</code> it like so:</p><pre><code class="hljs language-jsx"><span class="hljs-comment">// PostHeader.jsx</span>
+<span class="hljs-keyword">import</span> { markdown } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;jsssg&quot;</span>;
+
+<span class="hljs-keyword">const</span> <span class="hljs-title function_">PostHeader</span> = (<span class="hljs-params">{ title, excerpt }</span>) =&gt; (
+    <span class="xml"><span class="hljs-tag">&lt;<span class="hljs-name">header</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">h1</span>&gt;</span>{title}<span class="hljs-tag">&lt;/<span class="hljs-name">h1</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">dangerouslySetInnerHTML</span>=<span class="hljs-string">{{</span> <span class="hljs-attr">__html:</span> <span class="hljs-attr">markdown</span>(<span class="hljs-attr">excerpt</span>) }} /&gt;</span>
+    <span class="hljs-tag">&lt;/<span class="hljs-name">header</span>&gt;</span></span>
+);
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-title class_">PostHeader</span>;
+</code></pre><h3 id="write-utility-functions-to-transform-your-data">Write utility functions to transform your data</h3><p>For example, you could import a function to parse <code>yyyy-mm-dd</code> formatted dates into a different format:</p><pre><code>├── utils/
+|   ├── dates.js
+├── templates/
+|   └── Post.js
+</code></pre><pre><code class="hljs language-js"><span class="hljs-comment">// dates.js</span>
+<span class="hljs-keyword">import</span> moment <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;moment&quot;</span>;
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">const</span> <span class="hljs-title function_">formatDate</span> = date =&gt; <span class="hljs-title function_">moment</span>(date, <span class="hljs-string">&quot;YYYY-MM-DD&quot;</span>).<span class="hljs-title function_">format</span>(<span class="hljs-string">&quot;MMM Y&quot;</span>);
+</code></pre><pre><code class="hljs language-jsx"><span class="hljs-comment">// PostHeader.jsx</span>
+<span class="hljs-keyword">import</span> { formatDate } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;../utils/dates.js&quot;</span>;
+
+<span class="hljs-keyword">const</span> <span class="hljs-title function_">PostHeader</span> = (<span class="hljs-params">{ title, date }</span>) =&gt; (
+    <span class="xml"><span class="hljs-tag">&lt;<span class="hljs-name">header</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">h1</span>&gt;</span>{title}<span class="hljs-tag">&lt;/<span class="hljs-name">h1</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">p</span>&gt;</span>
+            <span class="hljs-tag">&lt;<span class="hljs-name">span</span>&gt;</span>Published on<span class="hljs-tag">&lt;/<span class="hljs-name">span</span>&gt;</span>
+            <span class="hljs-tag">&lt;<span class="hljs-name">time</span> <span class="hljs-attr">dateTime</span>=<span class="hljs-string">{date}</span> <span class="hljs-attr">itemProp</span>=<span class="hljs-string">&quot;datePublished&quot;</span>&gt;</span>
+                {formatDate(date)}
+            <span class="hljs-tag">&lt;/<span class="hljs-name">time</span>&gt;</span>
+        <span class="hljs-tag">&lt;/<span class="hljs-name">p</span>&gt;</span>
+    <span class="hljs-tag">&lt;/<span class="hljs-name">header</span>&gt;</span></span>
+);
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-title class_">PostHeader</span>;
+</code></pre><hr/><h2 id="vanilla-js-templates">Vanilla JS templates</h2><p>Writing your templates in vanilla JavaScript is almost exactly the same as writing a JSX template, except you save the file with the <code>.js</code> extension.</p><pre><code class="hljs language-js"><span class="hljs-keyword">const</span> <span class="hljs-title function_">Post</span> = (<span class="hljs-params">{ content, page, site }</span>) =&gt; {
+    <span class="hljs-keyword">return</span> <span class="hljs-string">`&lt;!DOCTYPE html&gt;
+            &lt;html lang=&quot;en&quot;&gt;
+                &lt;body&gt;
+                    &lt;h1&gt;<span class="hljs-subst">${page.title}</span>&lt;/h1&gt;
+                    <span class="hljs-subst">${content}</span>
+                    &lt;a href=&quot;<span class="hljs-subst">${site.url}</span>&quot;&gt;Home&lt;/a&gt;
+                &lt;/body&gt;
+            &lt;/html&gt;`</span>;
+};
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-title class_">Post</span>;
+</code></pre><h2 id="vanilla-js-components">Vanilla JS components</h2><p>As with JSX/JS templates, vanilla components are very similar to JSX ones. The crucial difference is in how the components are integrated into their parent template: we need to call JS component functions directly (<code>Header()</code>), rather than using them as JSX tags (<code>&lt;Header /&gt;</code>).</p><pre><code>├── templates/
+|   ├── Header.jsx
+|   └── Post.jsx
+</code></pre><pre><code class="hljs language-js"><span class="hljs-comment">// Header.js</span>
+<span class="hljs-keyword">const</span> <span class="hljs-title function_">Header</span> = (<span class="hljs-params">{ url, title }</span>) =&gt; {
+    <span class="hljs-keyword">return</span> <span class="hljs-string">`&lt;header&gt;
+                &lt;h2&gt;
+                    &lt;a href=&quot;<span class="hljs-subst">${url}</span>&quot;&gt;<span class="hljs-subst">${title}</span>&lt;/a&gt;
+                &lt;/h2&gt;
+            &lt;/header&gt;`</span>);
+};
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-title class_">Header</span>;
+</code></pre><pre><code class="hljs language-js"><span class="hljs-comment">// Post.js</span>
+<span class="hljs-keyword">import</span> <span class="hljs-title class_">Header</span> <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;./Header.js&quot;</span>;
+
+<span class="hljs-keyword">const</span> <span class="hljs-title function_">Post</span> = (<span class="hljs-params">{ content, page, site }</span>) =&gt; {
+    <span class="hljs-keyword">return</span> <span class="hljs-string">`&lt;!DOCTYPE html&gt;
+            &lt;html lang=&quot;en&quot;&gt;
+                &lt;body&gt;
+                    <span class="hljs-subst">${Header({ url: site.url, title: site.title })}</span>
+                    &lt;h1&gt;<span class="hljs-subst">${page.title}</span>&lt;/h1&gt;
+                    <span class="hljs-subst">${content}</span>
+                    &lt;a href=&quot;<span class="hljs-subst">${site.url}</span>&quot;&gt;Home&lt;/a&gt;
+                &lt;/body&gt;
+            &lt;/html&gt;`</span>;
+};
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-title class_">Post</span>;
+</code></pre><div class="callout stack--small" id="note-dont-mix-js-and-jsx-templates"><h4><p>Don't mix JS and JSX templates</p>
+</h4><div class="markdown-stuff"><p>Mixing JS and JSX formats can get confusing very quickly. It is stongly recommended that you only use one type of template per layout. A layout can be contructed from multiple templates and/or components, so feel free to have JS templates for one type of page (they're great for xml pages, for instance)</p>
+</div></div><hr/><h2 id="next-steps">Next steps</h2><p>Now you know how to create templates for JS.SSG, the next step is to <a href="/getting-started-assets">add styles and other assets to those templates</a>.</p></div></div></main><script defer="" data-domain="jsssg.org" src="https://plausible.io/js/script.js"></script></body></html>

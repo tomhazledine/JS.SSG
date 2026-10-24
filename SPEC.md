@@ -132,7 +132,7 @@ pnpm release        # version bump + publish (updates nothing in consumers; work
 
 ## 7. Testing strategy
 
-**Golden masters first (before any v2 code).** Build `docs` and `example` with published v1 (`jsssg@0.1.15`), commit the normalized output as `jsssg/tests/golden/`. The integration suite builds both sites with the local v2 and diffs against the fixtures. Every diff is either a bug or a spec-sanctioned change (§2.3/§2.4) explicitly accepted by regenerating the fixture with a note. HTML comparison normalizes insignificant whitespace; feed/sitemap/search compared structurally.
+**Golden masters first (before any v2 code).** Build `docs` and `example` with published v1 (`jsssg@0.1.15`), commit the raw output as `jsssg/tests/golden/` (normalization happens at compare time, so refining it never requires regenerating fixtures). The integration suite builds both sites with the local v2 and diffs against the fixtures. Every diff is either a bug or a spec-sanctioned change (§2.3/§2.4) explicitly accepted by regenerating the fixture with a note. HTML comparison normalizes insignificant whitespace; feed/sitemap/search compared structurally.
 
 **Unit tests (vitest)** for the pure logic: URL/path building (permalink edge cases, `index` collapsing), frontmatter parsing (missing frontmatter, `---` hr in body, invalid YAML), config resolution order + deep merge, collection grouping/sorting (dateless pages, string-vs-array keys), pagination, search sentence chunking.
 

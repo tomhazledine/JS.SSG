@@ -1,0 +1,48 @@
+<!DOCTYPE html><html lang="en"><head><meta charSet="UTF-8"/><title>JS.SSG</title><meta charSet="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><link href="/app.css" rel="stylesheet"/><link rel="preconnect" href="https://fonts.googleapis.com"/><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="true"/><link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:ital,wght@0,100..900;1,100..900&amp;display=swap" rel="stylesheet"/><link href="/hljs.github-dark-dimmed.css" rel="stylesheet"/><link rel="shortcut icon" href="/favicon.png"/><link rel="shortcut icon" href="/favicon.ico"/></head><body class="outer"><aside class="sidebar"><a href="/" class="sidebar__home-link"><span class="hidden--visually">JS.SSG</span></a><input class="sidebar__menu-checkbox" type="checkbox" id="show-menu"/><label class="sidebar__toggle" for="show-menu"><span class="hidden--visually">Show Menu</span></label><label class="sidebar__mask" for="show-menu"><span class="hidden--visually">Hide Menu</span></label><div class="sidebar__inner"><div class="sidebar__scrollable stack"><header><h2 class="header__title"><a href="/"><span class="header__title--gradient">JS.SSG</span> <span class="header__title__suffix">Docs</span></a></h2></header><nav class="menu stack--small" role="navigation"><details class="menu-details"><summary class="menu-details-summary ">Overview</summary><ul><li class="menu-item "><a href="/">Home</a></li><li class="menu-item "><a href="/manifesto/">Manifesto</a></li></ul></details><details class="menu-details" open=""><summary class="menu-details-summary current">Getting Started</summary><ul><li class="menu-item menu-item__current"><span class="menu-item__indicator"></span><a href="/getting-started-content/">1. Content</a></li><li class="menu-item "><a href="/getting-started-templates/">2. Templates</a></li><li class="menu-item "><a href="/getting-started-assets/">3. Assets</a></li></ul></details><details class="menu-details"><summary class="menu-details-summary ">Features</summary><ul><li class="menu-item "><a href="/feature-jsx-templates/">JSX Templates</a></li><li class="menu-item "><a href="/feature-js-templates/">JS Templates</a></li><li class="menu-item "><a href="/features/collections/">Collections</a></li><li class="menu-item "><a href="/features/mdx/">MDX content</a></li></ul></details><details class="menu-details"><summary class="menu-details-summary ">Code Examples</summary><ul><li class="menu-item "><a href="/example-master-layout/">Master Layout</a></li><li class="menu-item "><a href="/example-menu/">Menu</a></li></ul></details><details class="menu-details"><summary class="menu-details-summary ">Advanced</summary><ul><li class="menu-item "><a href="/commands/">Commands</a></li><li class="menu-item "><a href="/configuration/">Configuration</a></li></ul></details></nav><label class="sidebar__toggle--inner" for="show-menu"><span class="hidden--visually">Hide Menu</span></label></div></div></aside><main class="main"><div class="container stack"><h1>Getting Started: Working With Content</h1><div class="stack"><p>This is part 1 of the 3-part Getting Started Guide. This page shows you how to build a basic site with JS.SSG. It covers how to prepare your content in Markdown files, and how to use JS.SSG to convert those Markdown files into production-ready HTML.</p><p>Part 2 covers <a href="/getting-started-templates">working with templates</a> and part 3 covers <a href="/getting-started-assets">working with assets</a>.</p><hr/><ol><li><a href="#overview">Overview</a></li><li><a href="#preparing-your-content">Preparing Your Content</a></li><li><a href="#installing-jsssg">Installing JS.SSG</a></li><li><a href="#building-your-site">Building Your Site</a></li></ol><h2 id="overview">Overview</h2><p>At its most basic, <strong>JS.SSG</strong> is a tool for converting your markdown files into HTML that you can use to build a website. In order to have full control over the final site, you&#x27;ll need three things:</p><ol><li>Content (a website without content is nothing)</li><li>Templates (a way to choose how to display you content)</li><li>Assets (styles and scripts and images to enhance how your content is displayed)</li></ol><p>JS.SSG helps with all of those things, but it&#x27;s so simple that you can just start with content and nothing else.</p><p>This page will focus on how to prepare your content for JS.SSG, and how to then use JS.SSG to convert that content into HTML pages that can be deplpoyed as a website.</p><p>the content aspect of building your website with JS.SSG, but it&#x27;s important to note that templates and assets are also important for creating a complete and functional website.</p><h2 id="preparing-your-content">Preparing Your Content</h2><p>Your content needs to be written in Markdown or MDX files (<code>.md</code> or <code>.mdx</code>). Each file must include a &quot;title&quot; value in the frontmatter (e.g. <code>&quot;title: My First Blog Post&quot;</code>). These content files can be used to create the pages of your website.</p><div class="callout stack--small" id="note-what-is-markdown"><h4><p>What is Markdown</p>
+</h4><div class="markdown-stuff"><p>Markdown is a lightweight markup language that you can use to add formatting to plain text documents. It was created to be easy to read and easy to write, and it can be converted seamlessly to many other formats.</p>
+</div></div><h3 id="example-files">Example files</h3><p>A content file should look something like this:</p><pre><code>---
+title: My First Blog Post
+---
+
+Welcome to my first blog post! This is a placeholder post that I&#x27;ve created to demonstrate the structure of a markdown file.
+
+I can write as much or as little as I want here. I can use markdown formatting to make my text bold, italic, or create links.
+
+For example, I can make this word **bold** or this word *italic*. I can also create a [link to Google](https://www.google.com) or a [link to my blog&#x27;s homepage](/).
+
+## Conclusion
+
+This is the end of my blog post. Thanks for reading!
+</code></pre><p>And your project&#x27;s folder should look something like this:</p><pre><code>├── content/
+|   ├── blog/
+|   |   ├── my-first-blog-post.mdx
+|   |   └── my-second-blog-post.mdx
+|   ├── about.mdx
+|   ├── contact.mdx
+|   └── index.mdx
+└── package.json
+</code></pre><div class="callout stack--small" id="note-why-do-you-need-a-packagejson-file"><h4><p>Why do you need a package.json file?</p>
+</h4><div class="markdown-stuff"><p>The <code>package.json</code> file is required because JS.SSG is a node module. It stores information about the dependencies for your project, as well as metadata like the title and version.</p>
+</div></div><h2 id="installing-jsssg">Installing JS.SSG</h2><p>Install JS.SSG using Yarn with the following command:</p><pre><code>yarn add jsssg
+</code></pre><p>You can also use <code>npm install jsssg</code> if you prefer NPM.</p><h2 id="building-your-site">Building Your Site</h2><p>You are now ready to build your site. Do this by running</p><pre><code>yarn jsssg
+</code></pre><p>This will create a <code>build/</code> folder in the root of your project. It will contain all the files for your new website. Every markdown file in your <code> content/</code> folder will be converted into an HTML file in the <code>build/</code> folder.</p><p>Your folder structure will now look like this:</p><pre><code>├── build/
+|   ├── blog/
+|   |   ├── my-first-blog-post.html
+|   |   └── my-second-blog-post.html
+|   ├── about.html
+|   ├── contact.html
+|   ├── feed.xml
+|   ├── index.html
+|   └── sitemap.xml
+├── content/
+|   └── blog/
+|   |   ├── my-first-blog-post.mdx
+|   |   └── my-second-blog-post.mdx
+|   ├── about.mdx
+|   ├── contact.mdx
+|   └── index.mdx
+└── package.json
+</code></pre><div class="callout stack--small" id="note-sitemap-and-rss-feed"><h4><p>Sitemap and RSS feed</p>
+</h4><div class="markdown-stuff"><p>The feed.xml and sitemap.xml files are your RSS feed and sitemap. Most websites need these files, so JS.SSG creates them automatically.</p>
+</div></div><h3 id="preview-your-site">Preview your site</h3><p>You can preview your website before deploying it to a server by running:</p><pre><code>jsssg --serve
+</code></pre><p>This will serve your site at <a href="http://localhost:8080">http://localhost:8080</a>.</p><hr/><h2 id="next-steps">Next steps</h2><p>Now that you&#x27;ve seen how JS.SSG converts your Markdown into HTML, it&#x27;s time to customise that HTML using one of JS.SSG&#x27;s most powerful features: <a href="/getting-started-templates">Templates</a></p></div></div></main><script defer="" data-domain="jsssg.org" src="https://plausible.io/js/script.js"></script></body></html>

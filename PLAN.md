@@ -15,14 +15,14 @@ Implementation plan for [SPEC.md](./SPEC.md). Goal ordering: **get the maintaine
 
 ### T1: Commit spec and resolve open assumptions — XS
 Commit `SPEC.md`, `CLAUDE.md`, `PLAN.md` on `v2`. Sign off or amend SPEC §9.
-- [ ] §9 assumptions confirmed/edited in SPEC.md
-- [ ] Docs committed on `v2`
+- [x] §9 assumptions confirmed/edited in SPEC.md
+- [x] Docs committed on `v2`
 
 ### T2: Capture golden masters — M
 Build `docs` and `example` with published `jsssg@0.1.15`; commit normalized output to `jsssg/tests/golden/`. Write the normalize + diff script (whitespace-insensitive HTML; structural XML/JSON).
-- [ ] `tests/golden/{docs,example}/` committed with a README noting the v1 version and capture command
-- [ ] Diff script reports zero diffs against a fresh v1 build (proves normalization is stable)
-- [ ] **tomhazledine.com** (`../tomhazledine_jsssg`): fresh v1 build (`jsssg --images`) captured outside this repo (e.g. `../tomhazledine_jsssg/.v1-golden/`, gitignored there), diffable with the same script
+- [x] `tests/golden/{docs,example}/` committed with a README noting the v1 version and capture command
+- [x] Diff script reports zero diffs against a fresh v1 build (proves normalization is stable)
+- [x] **tomhazledine.com** (`../tomhazledine_jsssg`): fresh v1 build (`jsssg --images`) captured outside this repo (e.g. `../tomhazledine_jsssg/.v1-golden/`, gitignored there), diffable with the same script
 
 ### T3: pnpm + package skeleton — S
 pnpm workspaces (drop phantom `site`), `workspace:*` links, `jsssg/` as `type: module` TS package (strict, `erasableSyntaxOnly`), `tsc` → `dist/`, vitest, `engines.node >=24`. v1 `src/` is deleted here (it lives in git history + golden fixtures).

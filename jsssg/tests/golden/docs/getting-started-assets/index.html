@@ -1,0 +1,42 @@
+<!DOCTYPE html><html lang="en"><head><meta charSet="UTF-8"/><title>JS.SSG</title><meta charSet="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><link href="/app.css" rel="stylesheet"/><link rel="preconnect" href="https://fonts.googleapis.com"/><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="true"/><link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:ital,wght@0,100..900;1,100..900&amp;display=swap" rel="stylesheet"/><link href="/hljs.github-dark-dimmed.css" rel="stylesheet"/><link rel="shortcut icon" href="/favicon.png"/><link rel="shortcut icon" href="/favicon.ico"/></head><body class="outer"><aside class="sidebar"><a href="/" class="sidebar__home-link"><span class="hidden--visually">JS.SSG</span></a><input class="sidebar__menu-checkbox" type="checkbox" id="show-menu"/><label class="sidebar__toggle" for="show-menu"><span class="hidden--visually">Show Menu</span></label><label class="sidebar__mask" for="show-menu"><span class="hidden--visually">Hide Menu</span></label><div class="sidebar__inner"><div class="sidebar__scrollable stack"><header><h2 class="header__title"><a href="/"><span class="header__title--gradient">JS.SSG</span> <span class="header__title__suffix">Docs</span></a></h2></header><nav class="menu stack--small" role="navigation"><details class="menu-details"><summary class="menu-details-summary ">Overview</summary><ul><li class="menu-item "><a href="/">Home</a></li><li class="menu-item "><a href="/manifesto/">Manifesto</a></li></ul></details><details class="menu-details" open=""><summary class="menu-details-summary current">Getting Started</summary><ul><li class="menu-item "><a href="/getting-started-content/">1. Content</a></li><li class="menu-item "><a href="/getting-started-templates/">2. Templates</a></li><li class="menu-item menu-item__current"><span class="menu-item__indicator"></span><a href="/getting-started-assets/">3. Assets</a></li></ul></details><details class="menu-details"><summary class="menu-details-summary ">Features</summary><ul><li class="menu-item "><a href="/feature-jsx-templates/">JSX Templates</a></li><li class="menu-item "><a href="/feature-js-templates/">JS Templates</a></li><li class="menu-item "><a href="/features/collections/">Collections</a></li><li class="menu-item "><a href="/features/mdx/">MDX content</a></li></ul></details><details class="menu-details"><summary class="menu-details-summary ">Code Examples</summary><ul><li class="menu-item "><a href="/example-master-layout/">Master Layout</a></li><li class="menu-item "><a href="/example-menu/">Menu</a></li></ul></details><details class="menu-details"><summary class="menu-details-summary ">Advanced</summary><ul><li class="menu-item "><a href="/commands/">Commands</a></li><li class="menu-item "><a href="/configuration/">Configuration</a></li></ul></details></nav><label class="sidebar__toggle--inner" for="show-menu"><span class="hidden--visually">Hide Menu</span></label></div></div></aside><main class="main"><div class="container stack"><h1>Getting Started: Working With Assets</h1><div class="stack"><p>This is part 3 of the 3-part Getting Started Guide. This page shows you how to manage assets like styles, scripts and images.</p><p>Part 1 covers <a href="/getting-started-content">working with content</a> and part 2 covers <a href="/getting-started-templates">working with templates</a>.</p><hr/><ul><li><a href="#overview">Overview</a></li><li><a href="#using-the-public-folder">Using the Public Folder</a></li><li><a href="#built-in-sass-compilation">Built-in Sass compilation</a></li><li><a href="#optimising-and-re-sizing-images">Optimising and re-sizing images</a></li></ul><h2 id="overview">Overview</h2><p>In steps 1 and 2 we saw how to convert your raw Markdown content into customised HTML using templates. The next thing to learn is how JS.SSG handles <strong>assets</strong> like stylesheets, client-side JS, and images. These are the things that set the look and feel of your finished website.</p><p>JS.SSG can help you with <a href="#built-in-sass-compilation">Sass compilation</a> and <a href="#optimising-and-re-sizing-images">image optimisation</a>, but you don&#x27;t <em>have</em> to use these features. JS.SSG wants to work with whatever <em>you&#x27;re</em> happiest using.</p><h2 id="using-the-public-folder">Using the Public Folder</h2><p>By default JS.SSG looks for a folder called <code>/public</code>. Anything in this folder will be copied into the root of the final build.</p><p>This gives you the power to use whatever asset pipeline you like best. As long as the final files are saved into <code>/public</code>, you can use webpack, esbuild, whatever!</p><h2 id="built-in-sass-compilation">Built-in Sass compilation</h2><p><a href="https://sass-lang.com/">Sass</a> is such a common way to pre-compile stylesheets that JS.SSG supports Sass out-of-the-box. Save your <code>.scss</code> files into a folder called <code>/styles</code>, and JS.SSG will compile those styles into production-ready <code>.css</code> files and include them in the final build.</p><pre><code>├── styles/
+|   ├── _layout.scss
+|   ├── _typography.scss
+|   └── app.scss
+</code></pre><p>...will be converted into:</p><pre><code>├── build/
+|   └── app.css
+</code></pre><h2 id="optimising-and-re-sizing-images">Optimising and re-sizing images</h2><p>Another common task that JS.SSG does out-of-the-box is image optimisation. JS.SSG uses <a href="https://sharp.pixelplumbing.com/">Sharp</a> and <a href="https://github.com/svg/svgo">SVGO</a> to reduce filesizes of your raw images, as well as creating multiple resized versions of raster (<code>.png</code>,<code>.jpg</code>, etc.) files.</p><p>By default JS.SSG look for a folder called <code>/images</code> and will process any image files it finds in there.</p><p>Images are processed when the <code>--images</code> flag is added to the <code>jsssg</code> command.</p><pre><code>├── images/
+|   └── hero-image.jpg
+</code></pre><pre><code class="hljs language-bash">yarn jsssg --images
+</code></pre><pre><code>├── build/
+|   ├── images/
+|   |   ├── hero-image-100.jpg
+|   |   ├── hero-image-200.jpg
+|   |   ├── hero-image-600.jpg
+|   |   └── hero-image.jpg
+</code></pre><div class="callout stack--small" id="note-images-are-not-created-with-every-build"><h4><p>Images are not created with every build</p>
+</h4><div class="markdown-stuff"><p>Processing images is a costly (a.k.a. <em>slow</em>) operation, and should only be run when new images have been added to your project. This is why images are <strong>not</strong> processed with every build. <code>yarn jsssg</code> <em>will not</em> processes your images, but <code>yarn jsssg --images</code> will.</p>
+</div></div><h2 id="example-before-and-after-folder-structure">Example before-and-after folder structure</h2><p>An example of how the &quot;raw files&quot; might look for a simple JS.SSG site:</p><pre><code>.
+├── content/
+|   └── index.mdx
+├── public/
+|   └── favicon.ico
+├── styles/
+|   ├── _module.scss
+|   └── app.scss
+├── images/
+|   └── hero-image.jpg
+├── templates/
+|   └── Main.jsx
+└── package.json
+</code></pre><p>The result of running <code>yarn jsssg --images</code> in that folder</p><pre><code>├── build/
+|   ├── images/
+|   |   ├── hero-image-100.jpg
+|   |   ├── hero-image-200.jpg
+|   |   ├── hero-image-600.jpg
+|   |   └── hero-image.jpg
+|   ├── app.css
+|   ├── favicon.ico
+|   ├── feed.xml
+|   ├── index.html
+|   └── sitemap.xml
+</code></pre><hr/><h2 id="next-steps">Next steps</h2><p>Now you&#x27;ve seen how to create a static site with JS.SSG. Customise things even further by exploring the <a href="/configuration">configuration options</a></p></div></div></main><script defer="" data-domain="jsssg.org" src="https://plausible.io/js/script.js"></script></body></html>
