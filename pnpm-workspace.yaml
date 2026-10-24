@@ -1,0 +1,14 @@
+packages:
+  - jsssg
+  - docs
+  - example
+
+allowBuilds:
+  esbuild: true
+  sharp: true
+  # netlify-cli is only used for `docs:publish`; its install scripts aren't needed to build
+  '@netlify/esbuild': false
+  '@parcel/watcher': false
+  netlify-cli: false
+  unix-dgram: false
+

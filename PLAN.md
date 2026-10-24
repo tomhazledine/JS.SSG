@@ -25,9 +25,10 @@ Build `docs` and `example` with published `jsssg@0.1.15`; commit normalized outp
 - [x] **tomhazledine.com** (`../tomhazledine_jsssg`): fresh v1 build (`jsssg --images`) captured outside this repo (e.g. `../tomhazledine_jsssg/.v1-golden/`, gitignored there), diffable with the same script
 
 ### T3: pnpm + package skeleton — S
-pnpm workspaces (drop phantom `site`), `workspace:*` links, `jsssg/` as `type: module` TS package (strict, `erasableSyntaxOnly`), `tsc` → `dist/`, vitest, `engines.node >=24`. v1 `src/` is deleted here (it lives in git history + golden fixtures).
+pnpm workspaces (drop phantom `site`), `workspace:*` links ✅ done in `T3a`; `jsssg/` as `type: module` TS package (strict, `erasableSyntaxOnly`), `tsc` → `dist/`, vitest, `engines.node >=24`. v1 `src/` is deleted here (it lives in git history + golden fixtures).
 - [ ] `pnpm install && pnpm build && pnpm test:unit` pass on a placeholder test
 - [ ] `dist/cli.js` runs and prints version
+- [ ] `bin` points at a committed shim (e.g. `bin/jsssg.js` → `import "../dist/cli.js"`) so pnpm links the bin on a fresh checkout before `dist/` exists
 - [ ] No `require`/CJS in source or `dist/`
 
 ### Checkpoint 0

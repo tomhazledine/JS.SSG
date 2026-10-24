@@ -4,31 +4,32 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-JS.SSG (`jsssg`) — an opinionated static site generator published to npm. Yarn workspaces monorepo:
+JS.SSG (`jsssg`) — an opinionated static site generator published to npm. pnpm workspaces monorepo (`pnpm-workspace.yaml`):
 
 - `jsssg/` — the SSG itself (the only package with real source code, in `jsssg/src/`)
 - `docs/` — documentation site (jsssg.org), built *with* jsssg
 - `example/` — test/demo site, also built with jsssg
-- Root `package.json` lists a `site` workspace that does not exist on disk
+
+**The `v2` branch is mid-rewrite** — see `SPEC.md` (the contract) and `PLAN.md` (task order and status). The architecture notes below describe v1, which is what `jsssg/src/` still contains until T3 replaces it.
 
 ## Commands
 
 All commands run from the repo root via workspace scripts:
 
 ```sh
-yarn jsssg:build      # bundle the SSG with esbuild → jsssg/build/index.js
-yarn example:deploy   # build jsssg, then build the example site with it (end-to-end check)
-yarn example:dev      # serve example at http://localhost:1337 with watch
-yarn docs:dev         # serve docs at http://localhost:1337 with watch
-yarn docs:build       # build the docs site
-yarn clean            # remove node_modules and build outputs
+pnpm jsssg:build      # bundle the SSG with esbuild → jsssg/build/index.js
+pnpm example:deploy   # build jsssg, then build the example site with it (end-to-end check)
+pnpm example:dev      # serve example at http://localhost:1337 with watch
+pnpm docs:dev         # serve docs at http://localhost:1337 with watch
+pnpm docs:build       # build the docs site
+pnpm clean            # remove node_modules and build outputs
 ```
 
 There are no tests and no linter. Formatting follows `.prettierrc` (4-space indent, no trailing commas, `arrowParens: "avoid"`).
 
-**Verifying changes to the SSG**: `jsssg` must be rebuilt (`yarn jsssg:build`) before consumer sites pick up source changes — `docs` and `example` run the bundled `jsssg` bin, not `jsssg/src/`. `yarn example:deploy` does both steps.
+**v1 no longer builds in-repo**: the yarn → pnpm switch re-resolved dependencies (`pnpm import` ignores yarn.lock versions), and v1's esbuild bundle breaks on the newer `browserslist`. The v1 reference is the published `jsssg@0.1.15` bundle, captured in `jsssg/tests/golden/` (see its README for capture and diff commands).
 
-**Releasing**: `yarn jsssg:version:bump` (npm patch bump) then `yarn jsssg:publish`. The `docs/package.json` dependency on `jsssg` is pinned to an exact version and must be bumped to match the workspace version, otherwise yarn resolves it from the npm registry instead of linking the local workspace.
+**Consumer linking**: `docs` and `example` depend on `jsssg: workspace:*`, so they always link the local package. pnpm only creates the `jsssg` bin link if the bin target exists at install time.
 
 ## Architecture
 

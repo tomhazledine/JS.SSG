@@ -1,26 +1,18 @@
 {
     "private": true,
-    "workspaces": [
-        "docs",
-        "example",
-        "jsssg",
-        "site"
-    ],
     "scripts": {
-        "clean": "rm -rf node_modules && rm -rf jsssg/node_modules && rm -rf docs/node_modules && rm -rf jsssg/build && rm -rf docs/build",
-        "jsssg:build": "yarn workspace jsssg build",
-        "jsssg:analyse": "yarn workspace jsssg analyse",
-        "jsssg:visualise": "yarn workspace jsssg visualise",
-        "jsssg:version:bump": "yarn workspace jsssg version:bump",
-        "jsssg:publish": "yarn workspace jsssg publish",
-        "docs:build": "yarn workspace docs build",
-        "docs:publish": "yarn workspace docs netlify deploy --dir=build --prod",
-        "docs:dev": "yarn workspace docs dev",
-        "example:build": "yarn workspace example build",
-        "example:deploy": "yarn jsssg:build && yarn example:build",
-        "example:dev": "yarn workspace example dev",
-        "site:build": "yarn workspace site build",
-        "site:dev": "yarn workspace site dev",
-        "site:debug": "yarn workspace site debug"
-    }
+        "clean": "rm -rf node_modules jsssg/node_modules docs/node_modules example/node_modules jsssg/build docs/build example/build",
+        "jsssg:build": "pnpm --filter jsssg build",
+        "jsssg:analyse": "pnpm --filter jsssg analyse",
+        "jsssg:visualise": "pnpm --filter jsssg visualise",
+        "jsssg:version:bump": "pnpm --filter jsssg version:bump",
+        "jsssg:publish": "pnpm --filter jsssg publish",
+        "docs:build": "pnpm --filter docs build",
+        "docs:publish": "pnpm --filter docs exec netlify deploy --dir=build --prod",
+        "docs:dev": "pnpm --filter docs dev",
+        "example:build": "pnpm --filter example build",
+        "example:deploy": "pnpm jsssg:build && pnpm example:build",
+        "example:dev": "pnpm --filter example dev"
+    },
+    "packageManager": "pnpm@11.5.2"
 }
