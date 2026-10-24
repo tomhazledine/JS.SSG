@@ -65,7 +65,7 @@ Existing sites' content directories, config values, and build output must keep w
 5. Pages without a `date` never crash collection sorting; they sort last.
 6. `pagination.all` is computed over `site.posts`. v1 computed it over `site.pages` (standalone pages, which rarely carry dates), making it a near-guaranteed no-op; a next/prev sequence across dated posts was evidently the intent. Neither reference site renders pagination, and tomhazledine.com only uses per-collection pagination (`page.pagination.tags.articles`), so golden masters are unaffected — but the migration guide must call it out for existing blog templates.
 
-**Proposed in T5, pending maintainer sign-off.** v1 edge cases with no effect on any of the three known sites (all content opens with `---`, no `index` folders or `index` permalinks):
+**Added in T5, signed off by the maintainer 2026-10-24.** v1 edge cases with no effect on any of the three known sites (all content opens with `---`, no `index` folders or `index` permalinks):
 
 7. Frontmatter is only recognised when the file opens with a `---` line; otherwise the whole file is body. v1 YAML-parsed everything before the first `\n---\n` *anywhere* in the file (so a frontmatter-less file with a `---` rule lost its first section, and one with none rendered empty). An empty block (`---\n---`) is `{}` (v1 treated it as invalid and copied the raw `.md`). CRLF delimiters are accepted.
 8. `index` collapsing applies to the final path segment only. v1 replaced the first `/index/` anywhere, so `content/index/bar.md` became `/bar/`, and the bare permalink `index` became `/index/` rather than `/`.
