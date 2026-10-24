@@ -55,8 +55,9 @@ pnpm workspaces (drop phantom `site`), `workspace:*` links ✅ done in `T3a`; `j
 
 ### T5: Minimal `build()` for `.md` — M
 Context object (no module state), content scan with segment-based ignore (§2.3.1), frontmatter parse that fails loudly (§2.3.2), path/URL building, markdown-it with full plugin set, layout resolution (frontmatter `layout` → `Main` → built-in default), filename-keyed default-export templates, Preact render, verbatim copy of non-markdown files.
-- [ ] Unit tests: paths/permalinks/index collapsing, frontmatter edge cases (none, `---` hr in body, invalid YAML), ignore matching
-- [ ] `example` `.md` pages build (templates ported ad hoc for the spike; formalized in T7)
+- [x] Unit tests: paths/permalinks/index collapsing, frontmatter edge cases (none, `---` hr in body, invalid YAML), ignore matching
+- [x] `example` `.md` pages build (templates ported ad hoc for the spike; formalized in T7)
+- Notes: pages render in memory and nothing is written unless every page succeeds. Integration tests run `dist/` in a child process (Node can't run jsssg's own `.tsx` sources); Vitest's global setup compiles first. Markdown parity vs v1's exact plugin versions: 79/83 bodies byte-identical across all three sites; the 4 that differ are tomhazledine.com posts with leftover Nunjucks `{% %}` tags that markdown-it-attrs v4/v5 turn into different (invisible) junk attributes → T15 triage. Spike diffs vs golden: only the `<div>` wrappers added by ad-hoc ports of `Home.js`/`Post.js` → see T7. v1 edge-case changes proposed as SPEC §2.3.7–10.
 
 ### T6: MDX via the loader — M
 `@mdx-js/mdx` compile in the hook with the `const { page, site } = props` prologue, templates provided as components, real ESM imports, deflist/slug/highlight plugins. Introduce the render-time side-channel (per-render registry passed via context) — empty in phase 1, it's the islands/`<Image>` seam.
@@ -72,6 +73,7 @@ Context object (no module state), content scan with segment-based ignore (§2.3.
 
 ### T7: Port reference templates + start MIGRATION.md — M
 Port `docs/templates` and `example/templates` to default-export, filename-keyed `.jsx`/`.tsx` (e.g. `Home.js`/`Post.js` string templates → JSX). Record each change type in MIGRATION.md as a worked example.
+Open question from T5: string templates inject `${content}` bare, but JSX can only inject raw HTML via an element's `dangerouslySetInnerHTML`, so a straight port adds a wrapper `<div>`. Either accept those diffs (template change → output change) or document the parent-element pattern (`<body dangerouslySetInnerHTML={{ __html: `<h1>…</h1>${content}` }} />`, as the built-in default does) to reproduce v1 output exactly.
 - [ ] No content files touched in `docs/` or `example/`
 - [ ] Page HTML diffs vs golden are only whitespace/attribute-order noise, or logged for T8/T9
 

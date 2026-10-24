@@ -12,8 +12,14 @@
         "declaration": true,
         "declarationMap": true,
         "sourceMap": true,
-        "types": ["node"],
-        "skipLibCheck": true
+        "types": [
+            "node"
+        ],
+        "skipLibCheck": true,
+        "jsx": "react-jsx",
+        "jsxImportSource": "preact"
     },
-    "include": ["src"]
+    "include": [
+        "src"
+    ]
 }

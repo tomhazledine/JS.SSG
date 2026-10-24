@@ -5,7 +5,8 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 
 export const PACKAGE_ROOT = path.resolve(import.meta.dirname, "../..");
-export const LOADER_URL = new URL("../../src/loader/index.ts", import.meta.url).href;
+// Child processes run the compiled package, built by global-setup.ts.
+export const LOADER_URL = new URL("../../dist/loader/index.js", import.meta.url).href;
 export const PREACT_URL = new URL("./preact.ts", import.meta.url).href;
 
 export const makeSite = () => mkdtempSync(path.join(tmpdir(), "jsssg-test-"));
