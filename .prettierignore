@@ -1,0 +1,5 @@
+pnpm-lock.yaml
+jsssg/v1/
+jsssg/dist/
+jsssg/tests/golden/docs/
+jsssg/tests/golden/example/

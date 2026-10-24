@@ -97,6 +97,7 @@ Each must be resolved with an explicit freeze-or-fix decision recorded in the mi
 ├── jsssg/              the package (TypeScript src/ → dist/)
 │   ├── src/            cli.ts, build.ts, config.ts, content/, render/, loader/, outputs/ (rss, sitemap, search), assets/ (sass, images), server/, watch/
 │   ├── tests/          unit + integration; tests/golden/ = v1-captured fixtures
+│   ├── v1/             read-only v1 source, shrinking as modules are ported; removed before 2.0.0
 │   └── package.json    jsssg@2.0.0, type: module, bin → dist/cli.js
 ├── docs/               reference consumer (jsssg: workspace:*), content frozen, templates migrated
 ├── example/            reference consumer, same treatment
@@ -167,6 +168,6 @@ No test for the SSG may depend on network access.
 1. Published as `jsssg@2.0.0` under the same npm name
 2. Node ≥ 24 minimum
 3. Vitest as the test runner (dev-dependency only; "lean" applies to shipped sites, not devDeps)
-4. v1 source survives only in git history once golden fixtures are captured — no `legacy/` directory
+4. v1 source is kept read-only in `jsssg/v1/` during the rewrite, excluded from build, tests, and the published package. Each v1 module is deleted in the commit that lands its tested v2 replacement; the folder is gone before 2.0.0, after which v1 survives only in git history
 5. `docs`/`example` template migration to the new contract happens as part of this project and doubles as the migration guide's worked example
 6. Phase 1 excludes islands, `<Image>`, and Pagefind entirely; they are specced only as architectural headroom

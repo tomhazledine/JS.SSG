@@ -6,28 +6,29 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 JS.SSG (`jsssg`) — an opinionated static site generator published to npm. pnpm workspaces monorepo (`pnpm-workspace.yaml`):
 
-- `jsssg/` — the SSG itself (the only package with real source code, in `jsssg/src/`)
+- `jsssg/` — the SSG itself. v2 TypeScript source in `jsssg/src/` (tsc → `dist/`); v1 source kept read-only in `jsssg/v1/` until each module is ported
 - `docs/` — documentation site (jsssg.org), built *with* jsssg
 - `example/` — test/demo site, also built with jsssg
 
-**The `v2` branch is mid-rewrite** — see `SPEC.md` (the contract) and `PLAN.md` (task order and status). The architecture notes below describe v1, which is what `jsssg/src/` still contains until T3 replaces it.
+**The `v2` branch is mid-rewrite** — see `SPEC.md` (the contract) and `PLAN.md` (task order and status). The architecture notes below describe **v1**; file names refer to `jsssg/v1/`. When a task ports a v1 module, delete that module in the same commit.
 
 ## Commands
 
 All commands run from the repo root via workspace scripts:
 
 ```sh
-pnpm jsssg:build      # bundle the SSG with esbuild → jsssg/build/index.js
-pnpm example:deploy   # build jsssg, then build the example site with it (end-to-end check)
-pnpm example:dev      # serve example at http://localhost:1337 with watch
-pnpm docs:dev         # serve docs at http://localhost:1337 with watch
-pnpm docs:build       # build the docs site
+pnpm build            # tsc-compile jsssg/src → jsssg/dist
+pnpm dev              # tsc --watch
+pnpm test             # vitest (all tests)
+pnpm test:unit        # vitest, unit tests only
+pnpm docs:build       # build the docs site (broken until ~Checkpoint 1)
+pnpm example:build    # build the example site (broken until ~Checkpoint 1)
 pnpm clean            # remove node_modules and build outputs
 ```
 
-There are no tests and no linter. Formatting follows `.prettierrc` (4-space indent, no trailing commas, `arrowParens: "avoid"`).
+Formatting follows `.prettierrc` (4-space indent, no trailing commas, `arrowParens: "avoid"`). TypeScript is strict and erasable-syntax-only; relative imports use `.ts` extensions (rewritten to `.js` by `tsc`).
 
-**v1 no longer builds in-repo**: the yarn → pnpm switch re-resolved dependencies (`pnpm import` ignores yarn.lock versions), and v1's esbuild bundle breaks on the newer `browserslist`. The v1 reference is the published `jsssg@0.1.15` bundle, captured in `jsssg/tests/golden/` (see its README for capture and diff commands).
+**v1 no longer builds in-repo, and the consumer sites won't build until roughly Checkpoint 1** (see branch rules in `PLAN.md`): the yarn → pnpm switch re-resolved dependencies (`pnpm import` ignores yarn.lock versions), and v1's esbuild bundle breaks on the newer `browserslist`. The v1 reference is the published `jsssg@0.1.15` bundle, captured in `jsssg/tests/golden/` (see its README for capture and diff commands).
 
 **Consumer linking**: `docs` and `example` depend on `jsssg: workspace:*`, so they always link the local package. pnpm only creates the `jsssg` bin link if the bin target exists at install time.
 

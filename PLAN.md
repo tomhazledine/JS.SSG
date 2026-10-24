@@ -9,7 +9,16 @@ Implementation plan for [SPEC.md](./SPEC.md). Goal ordering: **get the maintaine
 3. **Templates migrate as early as rendering works.** v2 drops vanilla `.js` templates and function-name keying, so golden diffs are meaningless until the reference templates are ported. Porting them early also drafts MIGRATION.md.
 4. **Release candidates before 2.0.0.** Ship `2.0.0-rc.N` to npm, move real sites over one at a time, and only tag `2.0.0` once they've all built cleanly on it.
 5. **The real site informs v2; it doesn't specify it.** Its v1 baseline is a diff report, not a gate. Every diff is triaged as: (a) a v2 bug — fix in jsssg; (b) a spec-sanctioned change — accept with a note; or (c) a site-side hack or v1 quirk — the site migrates, and the fix is written up in MIGRATION.md. A blog finding only changes jsssg if it holds up for a generic site; "my blog needs it" isn't enough on its own. Default is (c).
-6. **Nothing from phase 2 is built in phase 1.** It only shapes one seam: a render-time side-channel (T6).
+6. **v1 shrinks as v2 grows.** v1 source sits read-only in `jsssg/v1/`. Each task deletes the v1 modules it fully supersedes in the same commit that lands their tested v2 replacement, so what's left is what hasn't been ported. Anything still there at T14 is a missed spec item. The folder is gone before T16.
+7. **Nothing from phase 2 is built in phase 1.** It only shapes one seam: a render-time side-channel (T6).
+
+## Branch rules (while `v2` is mid-rewrite)
+
+`docs:build` and `example:build` are broken on `v2` from T3a until roughly Checkpoint 1 (`example` renders from T5, `docs` from T6, golden parity from T7). That's acceptable because nothing automated builds this branch, provided:
+
+1. **v1 fixes go on `main`.** A v1 patch for tomhazledine.com branches off `main` and publishes `0.1.x` from there; `v2` never produces a v1 release.
+2. **`v2` doesn't merge into `main` before Checkpoint 2** (both reference sites build and pass golden).
+3. **tomhazledine.com moves to v2 only via a published release candidate** (T14–T15), never by linking to this branch.
 
 ## Phase 0: Baseline
 
@@ -25,11 +34,11 @@ Build `docs` and `example` with published `jsssg@0.1.15`; commit normalized outp
 - [x] **tomhazledine.com** (`../tomhazledine_jsssg`): fresh v1 build (`jsssg --images`) captured outside this repo (e.g. `../tomhazledine_jsssg/.v1-golden/`, gitignored there), diffable with the same script
 
 ### T3: pnpm + package skeleton — S
-pnpm workspaces (drop phantom `site`), `workspace:*` links ✅ done in `T3a`; `jsssg/` as `type: module` TS package (strict, `erasableSyntaxOnly`), `tsc` → `dist/`, vitest, `engines.node >=24`. v1 `src/` is deleted here (it lives in git history + golden fixtures).
-- [ ] `pnpm install && pnpm build && pnpm test:unit` pass on a placeholder test
-- [ ] `dist/cli.js` runs and prints version
-- [ ] `bin` points at a committed shim (e.g. `bin/jsssg.js` → `import "../dist/cli.js"`) so pnpm links the bin on a fresh checkout before `dist/` exists
-- [ ] No `require`/CJS in source or `dist/`
+pnpm workspaces (drop phantom `site`), `workspace:*` links ✅ done in `T3a`; `jsssg/` as `type: module` TS package (strict, `erasableSyntaxOnly`), `tsc` → `dist/`, vitest, `engines.node >=24`. v1 `src/` moves to `jsssg/v1/` (read-only reference; see principle 6).
+- [x] `pnpm install && pnpm build && pnpm test:unit` pass on a placeholder test
+- [x] `dist/cli.js` runs and prints version
+- [x] `bin` points at a committed shim (e.g. `bin/jsssg.js` → `import "../dist/cli.js"`) so pnpm links the bin on a fresh checkout before `dist/` exists
+- [x] No `require`/CJS in source or `dist/`
 
 ### Checkpoint 0
 - [ ] Golden fixtures for reference sites + real-site baselines exist
@@ -114,7 +123,7 @@ Known migration items from the survey: rewrite `./X.js` sibling imports to `./X.
 
 ### T16: Tag `2.0.0` — XS
 - [ ] tomhazledine.com live on the latest rc
-- [ ] Full test suite + golden pass; promote to `latest`
+- [ ] Full test suite + golden pass; `jsssg/v1/` is gone; promote to `latest`
 
 ## Phase 5: 2.x follow-ons (after stable)
 Each is a separate spec addendum → plan, built on the T6 side-channel:

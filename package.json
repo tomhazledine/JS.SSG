@@ -1,18 +1,16 @@
 {
     "private": true,
     "scripts": {
-        "clean": "rm -rf node_modules jsssg/node_modules docs/node_modules example/node_modules jsssg/build docs/build example/build",
-        "jsssg:build": "pnpm --filter jsssg build",
-        "jsssg:analyse": "pnpm --filter jsssg analyse",
-        "jsssg:visualise": "pnpm --filter jsssg visualise",
-        "jsssg:version:bump": "pnpm --filter jsssg version:bump",
-        "jsssg:publish": "pnpm --filter jsssg publish",
+        "build": "pnpm --filter jsssg build",
+        "dev": "pnpm --filter jsssg dev",
+        "test": "pnpm --filter jsssg test",
+        "test:unit": "pnpm --filter jsssg test:unit",
+        "docs:dev": "pnpm --filter docs dev",
         "docs:build": "pnpm --filter docs build",
         "docs:publish": "pnpm --filter docs exec netlify deploy --dir=build --prod",
-        "docs:dev": "pnpm --filter docs dev",
+        "example:dev": "pnpm --filter example dev",
         "example:build": "pnpm --filter example build",
-        "example:deploy": "pnpm jsssg:build && pnpm example:build",
-        "example:dev": "pnpm --filter example dev"
+        "clean": "rm -rf node_modules jsssg/node_modules docs/node_modules example/node_modules jsssg/dist docs/build example/build"
     },
     "packageManager": "pnpm@11.5.2"
 }
