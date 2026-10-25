@@ -6,14 +6,14 @@ const OPENING = /^---\r?\n/;
 const CLOSING = /\r?\n---\r?\n/;
 
 /**
- * Splits a `---`-delimited YAML block from the top of a file. A file that
- * doesn't open with `---` has no frontmatter and is all body.
+ * Finds a `---`-delimited block at the top of a file: the raw YAML and the
+ * index where the body starts. `null` when the file doesn't open with `---`.
  */
-export const parseFrontmatter = (
+export const locateFrontmatter = (
     source: string,
     filePath: string
-): { frontmatter: Frontmatter; body: string } => {
-    if (!OPENING.test(source)) return { frontmatter: {}, body: source };
+): { raw: string; bodyStart: number } | null => {
+    if (!OPENING.test(source)) return null;
 
     // Search from the opening line's newline, so an empty block (`---\n---\n`)
     // closes immediately.
@@ -23,8 +23,24 @@ export const parseFrontmatter = (
         throw new Error(`Invalid frontmatter in ${filePath}: no closing "---" line`);
     }
     const yamlEnd = searchFrom + closing.index;
-    const raw = source.slice(source.indexOf("\n") + 1, yamlEnd);
-    const body = source.slice(yamlEnd + closing[0].length);
+    return {
+        raw: source.slice(searchFrom + 1, yamlEnd),
+        bodyStart: yamlEnd + closing[0].length
+    };
+};
+
+/**
+ * Splits YAML frontmatter from the body. A file that doesn't open with `---`
+ * has no frontmatter and is all body.
+ */
+export const parseFrontmatter = (
+    source: string,
+    filePath: string
+): { frontmatter: Frontmatter; body: string } => {
+    const located = locateFrontmatter(source, filePath);
+    if (!located) return { frontmatter: {}, body: source };
+    const { raw, bodyStart } = located;
+    const body = source.slice(bodyStart);
 
     let parsed: unknown;
     try {

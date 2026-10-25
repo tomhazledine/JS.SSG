@@ -42,6 +42,8 @@ Existing sites' content directories, config values, and build output must keep w
 
 **MDX bare identifiers.** v1 exposed `page` and `site` as bare identifiers inside MDX content (`{page.title}`). MDX v3 has no scope option; v2 must preserve this by injecting a `const { page, site } = props` prologue during compilation. Existing `.mdx` content must not need edits.
 
+**MDX 1 → 3 compatibility.** v1 used MDX 1. HTML comments (`<!-- -->`, invalid in MDX 2+) are rewritten to MDX comments before compiling, outside code; like MDX 1, they don't appear in the output. Brace handling in prose: see §2.4.
+
 **CLI flags.** `--serve`, `--watch`, `--port=N` (default 8080), `--verbose`, `--clean`, `--images` all keep working. `--images` keeps its v1 behavior (process the images dir; jpg/png resized to configurable sizes — default `[600, 400, 200, 160, 100]` — svg optimized, icns/ico/gif copied) until the `<Image>` component supersedes it.
 
 ### 2.2 Breaking: the template contract (migration guide required)
@@ -55,6 +57,7 @@ Existing sites' content directories, config values, and build output must keep w
 - Layout resolution unchanged: frontmatter `layout` → template named `Main` → built-in default. Overridable built-ins keep their names: `Main`, `RSS`, `Sitemap`.
 - MDX component resolution: all templates are auto-provided as components (v1 behavior), **and** `.mdx` files may use real ESM `import` statements.
 - Preact conventions apply in templates (`className` etc. per Preact's JSX types; Preact also accepts `class`).
+- **MDX component children are parsed Markdown, not raw text.** MDX 1 passed the text inside `<Callout>…</Callout>` as a raw string, so components ran `markdown(children)`. MDX 3 parses it first and passes elements. Components should render `children` directly, and only call `markdown()` when `typeof children === "string"` (expression children like `{'…'}` are still strings).
 
 ### 2.3 Deliberate v1 bug fixes (behavior changes, sign-off recorded here)
 
@@ -78,6 +81,7 @@ Each must be resolved with an explicit freeze-or-fix decision recorded in the mi
 
 - rehype-highlight major-version bump may change emitted class names/markup — diff against golden masters and decide.
 - `parseArgs` strips all dashes from flag names (`--fo-o` → `foo`) — keep or formalize.
+- **Braces in MDX prose** (found in T6). MDX 1 printed `{…}` in paragraphs literally; MDX 3 evaluates it as an expression. Across all 36 known `.mdx` files this affects one deliberate test paragraph in `example` (`{{new Date().getFullYear()}}`, which no longer parses) and two leftover Nunjucks `{% include %}` lines on tomhazledine.com. Either emulate MDX 1 (escape braces in prose blocks) or adopt MDX 3 semantics (and sanction one `example` content edit).
 
 ## 3. Architecture
 

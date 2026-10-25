@@ -1,7 +1,6 @@
-import { renderToString } from "preact-render-to-string";
-
 import type { Page, Pagination, Site } from "../types.ts";
 import DefaultMain from "./default-main.tsx";
+import { renderToHtml } from "./html.ts";
 import type { Template, Templates } from "./templates.ts";
 
 const FALLBACK_LAYOUT = "Main";
@@ -31,5 +30,5 @@ export const renderPage = ({
         page: { ...page.frontmatter, url: page.url, pagination },
         site
     };
-    return `<!DOCTYPE html>${renderToString(<Layout {...props} />)}`;
+    return `<!DOCTYPE html>${renderToHtml(<Layout {...props} />)}`;
 };

@@ -6,6 +6,7 @@ import {
 } from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
+import { compileMdx } from "./mdx.ts";
 import { isTransformable, transformSource } from "./transform.ts";
 
 const GENERATION_PARAM = "jsssg-generation";
@@ -44,12 +45,14 @@ const resolve: ResolveHookSync = (specifier, context, nextResolve) => {
 const load: LoadHookSync = (url, context, nextLoad) => {
     if (!isSiteFile(url)) return nextLoad(url, context);
     const filePath = fileURLToPath(url);
-    if (!isTransformable(filePath)) return nextLoad(url, context);
+    const isMdx = filePath.endsWith(".mdx");
+    if (!isMdx && !isTransformable(filePath)) return nextLoad(url, context);
 
     const { source } = nextLoad(url, { ...context, format: "module" });
+    const compile = isMdx ? compileMdx : transformSource;
     return {
         format: "module",
-        source: transformSource(String(source), filePath),
+        source: compile(String(source), filePath),
         shortCircuit: true
     };
 };

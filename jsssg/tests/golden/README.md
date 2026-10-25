@@ -35,7 +35,7 @@ node jsssg/tests/golden/diff.mjs <expected-dir> <actual-dir> [--exists-only=glob
 
 | Type | Compared as |
 |------|-------------|
-| `.html`, `.xml`, `.svg` | Whitespace collapsed (except inside `<pre>`/`<textarea>`), comments dropped, attributes sorted, `attr=""` ≡ `attr`, entities decoded (except `&lt;` `&gt;` `&amp;`) |
+| `.html`, `.xml`, `.svg` | Whitespace collapsed (except inside `<pre>`/`<textarea>`), comments dropped, attributes sorted, `attr=""` ≡ `attr`, `style` declarations trimmed (`a: b;` ≡ `a:b`), entities decoded everywhere, including inside `<pre>` (except `&lt;` and `&amp;`) |
 | `.json` | Parsed, keys sorted |
 | `.css` | Exact after trim |
 | `.png`, `.jpg`, `.gif` | Format + pixel dimensions (encoder versions change bytes) |
@@ -44,6 +44,7 @@ node jsssg/tests/golden/diff.mjs <expected-dir> <actual-dir> [--exists-only=glob
 Known nondeterminism:
 
 - **tomhazledine.com:** `tomhazledine.app.css` uses Sass `random()`, so compare it with `--exists-only=tomhazledine.app.css`.
+- **example:** `mdx-post/` renders `new Date().getFullYear()`, so it changes every January (captured as 2026).
 
 Both reference sites are byte-for-byte deterministic across v1 builds.
 

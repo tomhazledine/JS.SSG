@@ -49,13 +49,14 @@ const decodeEntities = text =>
         .replace(/&#(\d+);/g, (match, dec) => safeChar(parseInt(dec, 10), match))
         .replace(/&apos;/g, "'")
         .replace(/&quot;/g, '"')
-        .replace(/&nbsp;/g, " ");
+        .replace(/&gt;/g, ">")
+        .replace(/&nbsp;/g, "\u00a0");
 
 // Keep the characters that carry markup meaning encoded, so decoding can't
-// turn text into tags.
+// turn text into tags or entities.
 const safeChar = (code, original) => {
     const char = String.fromCodePoint(code);
-    return char === "<" || char === ">" || char === "&" ? original : char;
+    return char === "<" || char === "&" ? original : char;
 };
 
 const parseAttributes = source => {
@@ -69,11 +70,19 @@ const parseAttributes = source => {
     return attributes;
 };
 
+const normalizeStyle = value =>
+    value
+        .split(";")
+        .map(declaration => declaration.trim().replace(/\s*:\s*/, ":"))
+        .filter(Boolean)
+        .join(";");
+
 const normalizeTag = tag => {
     const match = tag.match(/^<([a-zA-Z][^\s/>]*)([\s\S]*?)\/?>$/);
     if (!match) return tag;
     const name = match[1].toLowerCase();
     const attributes = parseAttributes(match[2])
+        .map(([key, value]) => [key, key === "style" ? normalizeStyle(value) : value])
         .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
         .map(([key, value]) =>
             value === "" ? key : `${key}="${value.replace(/"/g, "&quot;")}"`
@@ -96,6 +105,13 @@ const normalizeMarkupSegment = source =>
         .replace(/\s+</g, "<")
         .trim();
 
+// Inside <pre>, whitespace is significant but entity spelling isn't.
+const decodeRawText = body =>
+    body
+        .split(/(<[^<>]*>)/)
+        .map((part, index) => (index % 2 ? normalizeTag(part) : decodeEntities(part)))
+        .join("");
+
 export const normalizeMarkup = source => {
     const rawText = new RegExp(
         `(<(${RAW_TEXT_TAGS.join("|")})\\b[^>]*>[\\s\\S]*?<\\/\\2\\s*>)`,
@@ -109,7 +125,7 @@ export const normalizeMarkup = source => {
             const open = part.match(/^<[^>]*>/)[0];
             const close = part.match(/<\/[^>]*>$/)[0];
             const body = part.slice(open.length, part.length - close.length);
-            return `${normalizeTag(open)}${body}${close.toLowerCase()}`;
+            return `${normalizeTag(open)}${decodeRawText(body)}${close.toLowerCase()}`;
         })
         .join("");
 };

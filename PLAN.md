@@ -61,9 +61,10 @@ Context object (no module state), content scan with segment-based ignore (§2.3.
 
 ### T6: MDX via the loader — M
 `@mdx-js/mdx` compile in the hook with the `const { page, site } = props` prologue, templates provided as components, real ESM imports, deflist/slug/highlight plugins. Introduce the render-time side-channel (per-render registry passed via context) — empty in phase 1, it's the islands/`<Image>` seam.
-- [ ] Existing `docs` `.mdx` content renders with no content edits
-- [ ] An `.mdx` file with an `import` statement works
-- [ ] Each page rendered exactly once (assert via counter in test)
+- [x] Existing `docs` `.mdx` content renders with no content edits (one template change: `Callout` renders parsed `children`; see SPEC §2.2)
+- [x] An `.mdx` file with an `import` statement works
+- [x] Each page rendered exactly once (assert via counter in test)
+- Notes: MDX 3 via the loader, frontmatter blanked line-for-line so errors point at the right line (`file:line:col`). HTML comments auto-converted (fixed 3 of 4 failing blog files). Render seam: every page body and layout goes through `render/html.ts`. Spike vs golden: `example` MDX pages match exactly; `docs` differs only in highlight.js grammar (T9) and the rendered jsssg version. Open: brace semantics in prose (SPEC §2.4).
 
 ### Checkpoint 1
 - [ ] Both reference sites produce HTML for every page through v2

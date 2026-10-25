@@ -1,4 +1,4 @@
-import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readFile, realpath, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 import { resolveConfig, type Config } from "./config.ts";
@@ -6,10 +6,11 @@ import { parseFrontmatter } from "./content/frontmatter.ts";
 import { buildPagePaths } from "./content/paths.ts";
 import { listFiles } from "./content/scan.ts";
 import { markdown } from "./render/markdown.ts";
+import { renderMdx } from "./render/mdx.tsx";
 import { renderPage } from "./render/page.tsx";
-import { loadTemplates } from "./render/templates.ts";
+import { loadTemplates, type Templates } from "./render/templates.ts";
 import { buildSite } from "./site.ts";
-import type { Page } from "./types.ts";
+import type { Page, Site } from "./types.ts";
 
 export type BuildOptions = {
     /** The site directory; config paths resolve against it. */
@@ -36,9 +37,10 @@ type Context = {
 
 const MARKDOWN_EXTENSIONS = new Set([".md", ".mdx"]);
 
-const createContext = ({ root, config, generation = 0 }: BuildOptions): Context => {
+const createContext = async ({ root, config, generation = 0 }: BuildOptions): Promise<Context> => {
     const resolved = resolveConfig(config);
-    const absoluteRoot = path.resolve(root);
+    // The real path, so paths in messages match the URLs the loader reports.
+    const absoluteRoot = await realpath(path.resolve(root));
     return {
         root: absoluteRoot,
         config: resolved,
@@ -70,10 +72,10 @@ const readPage = async (ctx: Context, file: string): Promise<Page> => {
     };
 };
 
-const renderBody = (page: Page): string => {
-    if (page.type === "mdx") throw new Error("MDX rendering is not implemented yet");
-    return markdown(page.markdown);
-};
+const renderBody = (ctx: Context, page: Page, templates: Templates, site: Site) =>
+    page.type === "mdx"
+        ? renderMdx({ page, templates, site, generation: ctx.generation })
+        : markdown(page.markdown);
 
 const settle = async <T>(tasks: Promise<T>[]) => {
     const results = await Promise.allSettled(tasks);
@@ -84,7 +86,7 @@ const settle = async <T>(tasks: Promise<T>[]) => {
 };
 
 export const build = async (options: BuildOptions): Promise<BuildResult> => {
-    const ctx = createContext(options);
+    const ctx = await createContext(options);
     const warnings: string[] = [];
 
     const files = await listFiles(ctx.paths.in, ctx.config.ignore);
@@ -108,11 +110,13 @@ export const build = async (options: BuildOptions): Promise<BuildResult> => {
     const rendered = await settle(
         pages.map(async page => {
             try {
-                const content = renderBody(page);
+                const content = await renderBody(ctx, page, templates, site);
                 const html = renderPage({ page, content, templates, site, pagination: false });
                 return { page, html };
             } catch (error) {
-                throw new Error(`${page.sourcePath}: ${(error as Error).message}`, { cause: error });
+                const { message } = error as Error;
+                if (message.startsWith(page.sourcePath)) throw error;
+                throw new Error(`${page.sourcePath}: ${message}`, { cause: error });
             }
         })
     );
