@@ -1,6 +1,6 @@
-import Header from "./Header.js";
-import Footer from "./Footer.js";
-import Menu from "./Menu.js";
+import Header from "./Header.jsx";
+import Footer from "./Footer.jsx";
+import Menu from "./Menu.jsx";
 
 const Wrapper = ({ page = {}, site = {}, children }) => (
     <html lang="en">

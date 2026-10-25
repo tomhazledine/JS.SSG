@@ -1,0 +1,136 @@
+# Migrating from jsssg v1 to v2
+
+v2 keeps your **content** working: Markdown and MDX files, frontmatter, URLs, config values and output files behave as before, apart from the deliberate fixes listed below. What changes is the **template** layer, plus MDX syntax (v1 used MDX 1; v2 uses MDX 3).
+
+The worked examples come from this repo's `docs/` and `example/` sites, which were migrated this way.
+
+> This guide is written alongside the v2 rewrite. Sections marked _(pending)_ are filled in as those parts land.
+
+## Before you start
+
+- **Node 24 or later.**
+- **Install `jsssg@2`.** You no longer need `react` or `react-dom`: v2 renders with Preact and provides it to your templates. Remove them unless something else in your site uses them.
+- **Keep your v1 output for comparison.** Build once with v1 and keep the output folder. After migrating, diff it against the v2 output so you can see what changed.
+
+## Templates
+
+### Import other templates by their real filename
+
+v1 wrote a temporary `.js` copy beside each `.jsx` template, so templates imported each other with `.js` extensions. v2 writes no temporary files, so imports must name the real file:
+
+```diff
+- import Wrapper from "./Wrapper.js";
++ import Wrapper from "./Wrapper.jsx";
+```
+
+Plain `.js`/`.ts` helper modules keep their extensions. Only imports of `.jsx`/`.tsx` files change.
+
+### Which files are templates
+
+Every `.jsx`/`.tsx` file under your templates folder, at any depth, is a template named after its filename (`layouts/Article.jsx` is the layout `Article`). Each template must **default-export** a component.
+
+- **Helpers that aren't templates**: plain `.js`/`.ts` files are never templates. For a `.jsx`/`.tsx` helper that shouldn't be a template, start its name, or a folder above it, with `_` (`_formatDate.tsx`, `_utils/Thing.jsx`), the same convention as SCSS partials.
+- **Duplicate names fail the build.** v1 silently let the last one win.
+
+### Vanilla `.js` string templates → JSX
+
+v2 drops v1's string-returning `.js` templates. Rewrite them as JSX components. The rendered page body arrives as an HTML string in `content`; inject it with `dangerouslySetInnerHTML`:
+
+```js
+// v1: templates/Post.js
+const Post = ({ content, page }) => `<!doctype html>
+<html lang="en">
+    <body>
+        <h1>${page.title}</h1>
+        ${content}
+    </body>
+</html>`;
+export default Post;
+```
+
+```jsx
+// v2: templates/Post.jsx
+const Post = ({ content, page }) => (
+    <html lang="en">
+        <body>
+            <h1>{page.title}</h1>
+            <div dangerouslySetInnerHTML={{ __html: content }} />
+        </body>
+    </html>
+);
+export default Post;
+```
+
+v2 adds `<!DOCTYPE html>` for you.
+
+**Output difference:** JSX can only inject raw HTML through an element, so the body now sits inside a `<div>`. If the content is the element's only child, inject it into that element directly instead (`<main dangerouslySetInnerHTML={{ __html: content }} />`) to avoid the extra wrapper.
+
+### React → Preact
+
+Templates render with Preact, through jsssg's own copy, so you don't install it. React-style JSX (`className`, `htmlFor`, `style={{ … }}`) keeps working. Things to check:
+
+- Imports from `react` (hooks, `Fragment`, etc.) should come from `preact` or `preact/hooks`.
+- Output differences you may see when comparing with v1 are cosmetic: style attributes gain a trailing `;` (`style="color:red;"`).
+
+## MDX content (MDX 1 → MDX 3)
+
+v1 used MDX 1. v2 uses MDX 3, which is stricter and treats some syntax differently. `page` and `site` still work as bare identifiers (`{page.frontmatter.title}`, `{site.url}`), and every template is still available as a component.
+
+### Component children are parsed Markdown
+
+MDX 1 passed the text inside a component to it as a **raw string**, so components often ran `markdown(children)`. MDX 3 parses that text as Markdown first and passes rendered elements, so `markdown(children)` now fails with "Input data should be a String".
+
+Render `children` directly. Only call `markdown()` when it really is a string, as it is for expression children like `{'…'}`:
+
+```diff
+- <div dangerouslySetInnerHTML={{ __html: markdown(children) }} />
++ {typeof children === "string" ? (
++     <div dangerouslySetInnerHTML={{ __html: markdown(children) }} />
++ ) : (
++     <div>{children}</div>
++ )}
+```
+
+Components that call `markdown()` on **props** (`<Callout message="*hi*" />`) or on frontmatter values need no change.
+
+### Braces in prose are expressions
+
+MDX 1 printed `{…}` in a paragraph literally. In MDX 3 it is a JavaScript expression: `Posted {page.frontmatter.date}` now renders the date. Escape braces you want shown literally:
+
+```diff
+- Laboris {{new Date().getFullYear()}} consectetur {2 \* Math.PI}
++ Laboris \{\{new Date().getFullYear()\}\} consectetur \{2 \* Math.PI\}
+```
+
+Leftover template-language tags (`{% include … %}`, `{{ … }}`) in `.mdx` files now fail to compile. In v1 they showed up as literal text on the page, so they're worth removing anyway.
+
+### HTML comments
+
+`<!-- … -->` is invalid MDX 3, but v2 converts comments for you, and as in v1 they don't appear in the output. No change needed.
+
+### Other MDX 3 syntax
+
+Unclosed HTML tags (`<br>` → `<br />`), autolinks (`<https://…>` → `[…](https://…)`) and bare `<` in prose (`\<`) are errors in MDX 3. Build errors give the file, line and column.
+
+## Behaviour fixes
+
+These v1 behaviours change deliberately. Most only affect edge cases:
+
+| v1 | v2 |
+|----|----|
+| `drafts` ignore matched any path containing the text (`my-drafts-post.md` was skipped) | Matches whole folder names only |
+| Invalid frontmatter copied the raw `.md` to the output | Fails the build, naming the file |
+| A page that failed to render left partial output and exited 0 | Every failure is reported, nothing is written, and the build exits non-zero |
+| Frontmatter was read from before the first `---` anywhere in the file | Only recognised when the file starts with `---` |
+| `content/index/bar.md` became `/bar/` | Becomes `/index/bar/`; only a final `index` collapses |
+| A missing `layout` silently fell back to `Main` | Still falls back, with a warning |
+| `pagination.all` paged through standalone pages | Pages through `posts` _(lands in T8)_ |
+| `--clean` crashed | Works _(lands in T12)_ |
+
+## Config _(pending: T12)_
+
+`config.json` keeps working. v2 also reads `jsssg.config.ts`, `jsssg.config.js` and `jsssg.config.json`, and suggests renaming `config.json`, which makes Netlify mistake your site for a Hugo project.
+
+## Code highlighting _(pending: T9)_
+
+## Dev server and watch mode _(pending: T13)_

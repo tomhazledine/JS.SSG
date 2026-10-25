@@ -71,8 +71,7 @@ describe("loader", () => {
             html: '<main data-version="1"><h1>[HELLO]</h1></main>',
             sharedPreact: true
         });
-        const after = listTree(root).filter(file => !String(file).startsWith("script-"));
-        expect(after).toEqual(before);
+        expect(listTree(root)).toEqual(before);
     });
 
     it("re-evaluates the whole site import graph for a new generation", () => {

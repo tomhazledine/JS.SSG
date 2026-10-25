@@ -14,7 +14,7 @@ Implementation plan for [SPEC.md](./SPEC.md). Goal ordering: **get the maintaine
 
 ## Branch rules (while `v2` is mid-rewrite)
 
-`docs:build` and `example:build` are broken on `v2` from T3a until roughly Checkpoint 1 (`example` renders from T5, `docs` from T6, golden parity from T7). That's acceptable because nothing automated builds this branch, provided:
+`docs:build` and `example:build` were broken on `v2` from T3a until T7; both build again from T7 (dev mode with `--serve`/`--watch` arrives in T13). Nothing automated builds this branch, and these rules still apply:
 
 1. **v1 fixes go on `main`.** A v1 patch for tomhazledine.com branches off `main` and publishes `0.1.x` from there; `v2` never produces a v1 release.
 2. **`v2` doesn't merge into `main` before Checkpoint 2** (both reference sites build and pass golden).
@@ -76,8 +76,9 @@ Context object (no module state), content scan with segment-based ignore (§2.3.
 ### T7: Port reference templates + start MIGRATION.md — M
 Port `docs/templates` and `example/templates` to default-export, filename-keyed `.jsx`/`.tsx` (e.g. `Home.js`/`Post.js` string templates → JSX). Record each change type in MIGRATION.md as a worked example.
 Open question from T5: string templates inject `${content}` bare, but JSX can only inject raw HTML via an element's `dangerouslySetInnerHTML`, so a straight port adds a wrapper `<div>`. Either accept those diffs (template change → output change) or document the parent-element pattern (`<body dangerouslySetInnerHTML={{ __html: `<h1>…</h1>${content}` }} />`, as the built-in default does) to reproduce v1 output exactly.
-- [ ] No content files touched in `docs/` or `example/`
-- [ ] Page HTML diffs vs golden are only whitespace/attribute-order noise, or logged for T8/T9
+- [x] No content files touched in `docs/` or `example/` (beyond the signed-off §2.3.11 escape)
+- [x] Page HTML diffs vs golden are only whitespace/attribute-order noise, or logged for T8/T9
+- Notes: `pnpm test:golden` builds both sites and diffs against v1. `tests/golden/accepted.json` lists `pending` paths owned by later tasks (skipped) and `accepted` differences (pinned by hash, or masked for volatile values), each with a reason. Further changes to an accepted file, and acceptances that no longer apply, fail the test. Accepted so far: the `docs` version string and the two `example` string-template ports (wrapper `<div>`). MIGRATION.md started.
 
 ### T8: `site` object, collections, pagination — S
 `allPages`/`pages`/`posts`, `collections.keys`/`.pages`, date sort with dateless-last (§2.3.5), pagination over `posts` (§2.3.6). Export `Site`/`Page`/`PageProps`/`Pagination` types with the `excludeFromCollections` double duty documented.
@@ -118,6 +119,7 @@ Zero-dep `node:http` static server (index.html resolution, content types), watch
 
 ### T14: Finish MIGRATION.md + publish `2.0.0-rc.1` — S
 - [ ] Guide covers every §2.2/§2.3/§2.4 change with before/after
+- [ ] Docs site content updated for v2 (vanilla `.js` templates page, MDX syntax notes): a normal content change made after golden parity is proven
 - [ ] `pnpm release` publishes under the `next` dist-tag (so `latest` stays on v1)
 
 ### T15: Migrate tomhazledine.com — M

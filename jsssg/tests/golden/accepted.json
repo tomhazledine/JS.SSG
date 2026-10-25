@@ -1,0 +1,41 @@
+{
+    "docs": {
+        "pending": {
+            "feed.xml": "T10 (RSS)",
+            "sitemap.xml": "T10 (sitemap)",
+            "search-data.json": "T10 (search index)",
+            "*.css": "T11 (public files, SCSS)",
+            "favicon.*": "T11 (public files)",
+            "fonts/**": "T11 (public files)",
+            "example-master-layout/index.html": "T9 (highlight.js grammar)",
+            "example-menu/index.html": "T9 (highlight.js grammar)",
+            "feature-js-templates/index.html": "T9 (highlight.js grammar)",
+            "feature-jsx-templates/index.html": "T9 (highlight.js grammar)"
+        },
+        "accepted": {
+            "index.html": {
+                "reason": "Meta renders the jsssg package version, which v2 changes (v1 bundle reported 0.1.14)",
+                "masks": [
+                    "<li class=\"meta__version\"><span class=\"meta__key\">Version:</span><span class=\"meta__value\">[^<]*"
+                ]
+            }
+        }
+    },
+    "example": {
+        "pending": {
+            "feed.xml": "T10 (RSS)",
+            "sitemap.xml": "T10 (sitemap)",
+            "search-data.json": "T10 (search index)"
+        },
+        "accepted": {
+            "index.html": {
+                "reason": "Home.js string template ported to JSX (T7): page body sits in a <div dangerouslySetInnerHTML> instead of being injected bare",
+                "sha256": "af795d51ef7b43279dbbe67602aae88baa8b0bc86e0a37f0808b70b2f020123d"
+            },
+            "first-post/index.html": {
+                "reason": "Post.js string template ported to JSX (T7): page body sits in a <div dangerouslySetInnerHTML> instead of being injected bare",
+                "sha256": "548e018ebb146e3208a63c8fd0b489eb3f9eb427550476138199e5560e10ac7e"
+            }
+        }
+    }
+}

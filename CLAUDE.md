@@ -21,9 +21,10 @@ pnpm build            # tsc-compile jsssg/src → jsssg/dist
 pnpm dev              # tsc --watch
 pnpm test             # vitest (all tests)
 pnpm test:unit        # vitest, unit tests only
+pnpm test:golden      # build docs + example, diff against v1 fixtures (tests/golden/accepted.json)
 pnpm typecheck        # tsc over src/ and tests/ (Vitest doesn't typecheck)
-pnpm docs:build       # build the docs site (broken until ~Checkpoint 1)
-pnpm example:build    # build the example site (broken until ~Checkpoint 1)
+pnpm docs:build       # build the docs site
+pnpm example:build    # build the example site
 pnpm clean            # remove node_modules and build outputs
 ```
 
@@ -31,7 +32,7 @@ Formatting follows `.prettierrc` (4-space indent, no trailing commas, `arrowPare
 
 **Testing anything that goes through the module loader** (`src/loader/`): Vitest's module runner bypasses Node's `registerHooks`, so those tests run scenarios in a child `node` process via `tests/support/node-script.ts`, importing `src/` directly (Node 24 runs the erasable-syntax TS as-is).
 
-**v1 no longer builds in-repo, and the consumer sites won't build until roughly Checkpoint 1** (see branch rules in `PLAN.md`): the yarn → pnpm switch re-resolved dependencies (`pnpm import` ignores yarn.lock versions), and v1's esbuild bundle breaks on the newer `browserslist`. The v1 reference is the published `jsssg@0.1.15` bundle, captured in `jsssg/tests/golden/` (see its README for capture and diff commands).
+**v1 no longer builds in-repo** (see branch rules in `PLAN.md`): the yarn → pnpm switch re-resolved dependencies (`pnpm import` ignores yarn.lock versions), and v1's esbuild bundle breaks on the newer `browserslist`. The v1 reference is the published `jsssg@0.1.15` bundle, captured in `jsssg/tests/golden/` (see its README for capture and diff commands).
 
 **Consumer linking**: `docs` and `example` depend on `jsssg: workspace:*`, so they always link the local package. pnpm only creates the `jsssg` bin link if the bin target exists at install time.
 

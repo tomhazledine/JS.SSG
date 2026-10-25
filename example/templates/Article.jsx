@@ -1,4 +1,4 @@
-import Wrapper from "./Wrapper.js";
+import Wrapper from "./Wrapper.jsx";
 
 const Article = ({ content, page = {}, site = {} }) => (
     <Wrapper page={page} site={site}>

@@ -9,7 +9,6 @@ import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const MARKUP = new Set([".html", ".xml", ".svg"]);
 const RASTER = new Set([".png", ".jpg", ".jpeg", ".gif"]);
 const RAW_TEXT_TAGS = ["pre", "textarea"];
 
@@ -36,7 +35,7 @@ const globToRegExp = glob =>
             "$"
     );
 
-const matcher = globs => {
+export const matcher = globs => {
     const patterns = globs.map(globToRegExp);
     return file => patterns.some(pattern => pattern.test(file));
 };
@@ -192,29 +191,39 @@ const firstDifference = (expected, actual) => {
     };
 };
 
+const TEXT_NORMALIZERS = {
+    ".html": normalizeMarkup,
+    ".xml": normalizeMarkup,
+    ".svg": normalizeMarkup,
+    ".json": text => canonicalJson(JSON.parse(text)),
+    ".css": text => text.trim()
+};
+
+const kindOf = file => {
+    const extension = path.extname(file).toLowerCase();
+    if (RASTER.has(extension)) return "dimensions";
+    return extension in TEXT_NORMALIZERS ? "content" : "bytes";
+};
+
+/** The form of a file that comparisons (and accepted-diff hashes) use. */
+export const comparable = (file, buffer) => {
+    const extension = path.extname(file).toLowerCase();
+    if (RASTER.has(extension)) return rasterSignature(buffer);
+    const normalize = TEXT_NORMALIZERS[extension];
+    return normalize ? normalize(buffer.toString()) : sha256(buffer);
+};
+
 const compareFile = async (file, expectedPath, actualPath) => {
     const [expected, actual] = await Promise.all([
         readFile(expectedPath),
         readFile(actualPath)
     ]);
-    const extension = path.extname(file).toLowerCase();
-
-    if (RASTER.has(extension)) {
-        const [a, b] = [rasterSignature(expected), rasterSignature(actual)];
-        return a === b ? null : { kind: "dimensions", expected: a, actual: b };
-    }
-
-    let normalize = null;
-    if (MARKUP.has(extension)) normalize = normalizeMarkup;
-    if (extension === ".json") normalize = text => canonicalJson(JSON.parse(text));
-    if (extension === ".css") normalize = text => text.trim();
-
-    if (!normalize) {
-        return sha256(expected) === sha256(actual) ? null : { kind: "bytes" };
-    }
-
-    const [a, b] = [normalize(expected.toString()), normalize(actual.toString())];
-    return a === b ? null : { kind: "content", ...firstDifference(a, b) };
+    const [a, b] = [comparable(file, expected), comparable(file, actual)];
+    if (a === b) return null;
+    const kind = kindOf(file);
+    if (kind === "content") return { kind, ...firstDifference(a, b) };
+    if (kind === "dimensions") return { kind, expected: a, actual: b };
+    return { kind };
 };
 
 export const compareDirs = async (expectedRoot, actualRoot, options = {}) => {

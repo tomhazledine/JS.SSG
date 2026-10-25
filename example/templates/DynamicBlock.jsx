@@ -1,6 +1,6 @@
 import { markdown } from "jsssg";
 import moment from "moment";
-import Header from "./Header.js";
+import Header from "./Header.jsx";
 
 const DynamicBlock = ({ text }) => {
     const date = date => moment(date, "YYYY-MM-DD").format("MMM Y");

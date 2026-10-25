@@ -5,6 +5,7 @@
         "dev": "pnpm --filter jsssg dev",
         "test": "pnpm --filter jsssg test",
         "test:unit": "pnpm --filter jsssg test:unit",
+        "test:golden": "pnpm --filter jsssg test:golden",
         "typecheck": "pnpm --filter jsssg typecheck",
         "docs:dev": "pnpm --filter docs dev",
         "docs:build": "pnpm --filter docs build",

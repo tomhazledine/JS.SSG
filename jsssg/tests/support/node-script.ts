@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { mkdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -22,11 +22,13 @@ export const writeFiles = async (
     }
 };
 
-// Runs an ES module script in a fresh Node process (Vitest's own module
-// runner would bypass Node's module hooks). The script reports its result by
-// printing JSON on its last line.
+// Runs an ES module script in a fresh Node process, with `root` as its
+// working directory (Vitest's own module runner would bypass Node's module
+// hooks). The script lives in its own temp dir so it never lands in a real
+// site, and reports its result by printing JSON on its last line.
 export const runNodeScript = (root: string, script: string): unknown => {
-    const file = path.join(root, `script-${Date.now()}-${Math.random()}.mjs`);
+    const scriptDir = mkdtempSync(path.join(tmpdir(), "jsssg-script-"));
+    const file = path.join(scriptDir, "script.mjs");
     writeFileSync(file, script);
     try {
         const stdout = execFileSync(process.execPath, [file], {
@@ -38,5 +40,7 @@ export const runNodeScript = (root: string, script: string): unknown => {
     } catch (error) {
         const { stderr, stdout } = error as { stderr?: string; stdout?: string };
         throw new Error(`node script failed:\n${stderr ?? ""}\n${stdout ?? ""}`);
+    } finally {
+        rmSync(scriptDir, { recursive: true, force: true });
     }
 };

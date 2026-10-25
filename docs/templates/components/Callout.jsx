@@ -11,12 +11,15 @@ export default ({ title, message = false, children }) => {
             {title && (
                 <h4 dangerouslySetInnerHTML={{ __html: markdown(title) }} />
             )}
-            {children && (
-                <div
-                    className="markdown-stuff"
-                    dangerouslySetInnerHTML={{ __html: markdown(children) }}
-                />
-            )}
+            {children &&
+                (typeof children === "string" ? (
+                    <div
+                        className="markdown-stuff"
+                        dangerouslySetInnerHTML={{ __html: markdown(children) }}
+                    />
+                ) : (
+                    <div className="markdown-stuff">{children}</div>
+                ))}
             {typeof message === "string" && (
                 <div
                     className="markdown-stuff"
