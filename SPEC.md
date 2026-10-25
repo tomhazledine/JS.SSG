@@ -79,7 +79,7 @@ Existing sites' content directories, config values, and build output must keep w
 
 11. MDX content follows MDX 3 syntax: `{…}` in prose is a JavaScript expression (MDX 1 printed it literally). Literal braces need escaping (`\{`). Across the 36 known `.mdx` files this needed one edit: the deliberate test paragraph in `example/content/posts/2022-10-13-an-mdx-post.mdx`, escaped to reproduce v1's output exactly (the only sanctioned exception to the §8 rule against editing reference content). HTML comments remain auto-converted (§2.1).
 
-**Added in T8, pending maintainer sign-off.**
+**Added in T8, signed off by the maintainer 2026-10-25.**
 
 12. A page missing from a pagination sequence (e.g. `excludeFromCollections: true` but tagged) gets `{ next: false, prev: false }`. v1 couldn't find it, so it gave `prev` = the newest page in that sequence. No known content hits this.
 

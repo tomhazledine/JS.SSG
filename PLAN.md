@@ -84,7 +84,7 @@ Open question from T5: string templates inject `${content}` bare, but JSX can on
 `allPages`/`pages`/`posts`, `collections.keys`/`.pages`, date sort with dateless-last (§2.3.5), pagination over `posts` (§2.3.6). Export `Site`/`Page`/`PageProps`/`Pagination` types with the `excludeFromCollections` double duty documented.
 - [x] Unit tests: grouping (string vs array keys), sorting, pagination next/prev
 - [x] Linear-time construction (no reduce-spread): one grouping pass per key; pagination sequences precomputed once per build, so each page's links are a lookup
-- Notes: content order is folder-by-folder (matches v1's walk on all three sites). Blog spike (scratch copy, imports rewritten, Nunjucks lines removed): 80/98 pages match v1 exactly, including every `PostNav` and collection page. The other 18 are MDX 1→3 content changes (T15), highlight.js (T9), and footnote markup (T9). Added remark-gfm: MDX 1 had GFM built in and 10 blog posts use tables/footnotes/strikethrough. Proposed SPEC §2.3.12 (pagination for pages outside a sequence).
+- Notes: content order is folder-by-folder (matches v1's walk on all three sites). Blog spike (scratch copy, imports rewritten, Nunjucks lines removed): 80/98 pages match v1 exactly, including every `PostNav` and collection page. The other 18 are MDX 1→3 content changes (T15), highlight.js (T9), and footnote markup (T9). Added remark-gfm: MDX 1 had GFM built in and 10 blog posts use tables/footnotes/strikethrough. SPEC §2.3.12 (pagination for pages outside a sequence) signed off.
 
 ### T9: Markdown/highlight parity adjudication — S
 Resolve §2.4: rehype-highlight output vs golden; `parseArgs` dash stripping; MDX footnote markup (remark-gfm vs MDX 1, found in T8). Record freeze-or-fix in MIGRATION.md.

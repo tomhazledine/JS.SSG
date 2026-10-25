@@ -151,7 +151,7 @@ These v1 behaviours change deliberately. Most only affect edge cases:
 | `content/index/bar.md` became `/bar/` | Becomes `/index/bar/`; only a final `index` collapses |
 | A missing `layout` silently fell back to `Main` | Still falls back, with a warning |
 | Sorting by `date` crashed on pages without one | Dateless pages sort last |
-| A page outside a pagination sequence got the newest page as `prev` | Gets no links _(pending sign-off)_ |
+| A page outside a pagination sequence got the newest page as `prev` | Gets no links |
 | `pagination.all` paged through standalone pages | Pages through `posts` |
 | `--clean` crashed | Works _(lands in T12)_ |
 
