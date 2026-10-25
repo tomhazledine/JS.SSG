@@ -64,7 +64,8 @@ Context object (no module state), content scan with segment-based ignore (§2.3.
 - [x] Existing `docs` `.mdx` content renders with no content edits (one template change: `Callout` renders parsed `children`; see SPEC §2.2)
 - [x] An `.mdx` file with an `import` statement works
 - [x] Each page rendered exactly once (assert via counter in test)
-- Notes: MDX 3 via the loader, frontmatter blanked line-for-line so errors point at the right line (`file:line:col`). HTML comments auto-converted (fixed 3 of 4 failing blog files). Render seam: every page body and layout goes through `render/html.ts`. Spike vs golden: `example` MDX pages match exactly; `docs` differs only in highlight.js grammar (T9) and the rendered jsssg version. Open: brace semantics in prose (SPEC §2.4).
+- Brace semantics resolved: MDX 3 (SPEC §2.3.11); `example` test paragraph escaped.
+- Notes: MDX 3 via the loader, frontmatter blanked line-for-line so errors point at the right line (`file:line:col`). HTML comments auto-converted (fixed 3 of 4 failing blog files). Render seam: every page body and layout goes through `render/html.ts`. Spike vs golden: `example` MDX pages match exactly; `docs` differs only in highlight.js grammar (T9) and the rendered jsssg version. 
 
 ### Checkpoint 1
 - [ ] Both reference sites produce HTML for every page through v2
@@ -120,7 +121,7 @@ Zero-dep `node:http` static server (index.html resolution, content types), watch
 - [ ] `pnpm release` publishes under the `next` dist-tag (so `latest` stays on v1)
 
 ### T15: Migrate tomhazledine.com — M
-Known migration items from the survey: rewrite `./X.js` sibling imports to `./X.jsx`; keep `import { markdown } from "jsssg"` working; `config.json` → `jsssg.config.json`; point `jsssg` dep at the rc; drop now-unneeded `react`/`react-dom` deps if nothing else uses them. Build, diff against its T2 baseline. Every diff is fixed in jsssg (→ new rc) or accepted and noted.
+Known migration items from the survey: rewrite `./X.js` sibling imports to `./X.jsx`; keep `import { markdown } from "jsssg"` working; `config.json` → `jsssg.config.json`; point `jsssg` dep at the rc; drop now-unneeded `react`/`react-dom` deps if nothing else uses them; delete the two Nunjucks `{% include %}` lines in `web-audio-delay.mdx` (fail under MDX 3, visible junk on the live site today); clean up the leftover `{% %}` tags in 4 `.md` posts (T5 markdown parity). Build, diff against its T2 baseline. Every diff is fixed in jsssg (→ new rc) or accepted and noted.
 - [ ] Site builds on the rc with only accepted diffs
 - [ ] Deployed and live for a soak period
 - [ ] Any gaps found are fed back into MIGRATION.md

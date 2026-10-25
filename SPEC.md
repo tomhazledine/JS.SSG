@@ -42,7 +42,7 @@ Existing sites' content directories, config values, and build output must keep w
 
 **MDX bare identifiers.** v1 exposed `page` and `site` as bare identifiers inside MDX content (`{page.title}`). MDX v3 has no scope option; v2 must preserve this by injecting a `const { page, site } = props` prologue during compilation. Existing `.mdx` content must not need edits.
 
-**MDX 1 → 3 compatibility.** v1 used MDX 1. HTML comments (`<!-- -->`, invalid in MDX 2+) are rewritten to MDX comments before compiling, outside code; like MDX 1, they don't appear in the output. Brace handling in prose: see §2.4.
+**MDX 1 → 3 compatibility.** v1 used MDX 1. HTML comments (`<!-- -->`, invalid in MDX 2+) are rewritten to MDX comments before compiling, outside code; like MDX 1, they don't appear in the output. Braces in prose follow MDX 3 (§2.3.11).
 
 **CLI flags.** `--serve`, `--watch`, `--port=N` (default 8080), `--verbose`, `--clean`, `--images` all keep working. `--images` keeps its v1 behavior (process the images dir; jpg/png resized to configurable sizes — default `[600, 400, 200, 160, 100]` — svg optimized, icns/ico/gif copied) until the `<Image>` component supersedes it.
 
@@ -75,13 +75,17 @@ Existing sites' content directories, config values, and build output must keep w
 9. Permalinks that resolve outside the output directory (`../x.html`) fail the build.
 10. A page whose `layout` names a missing template still falls back as before, but the build reports a warning.
 
+**Added in T6, signed off by the maintainer 2026-10-25.**
+
+11. MDX content follows MDX 3 syntax: `{…}` in prose is a JavaScript expression (MDX 1 printed it literally). Literal braces need escaping (`\{`). Across the 36 known `.mdx` files this needed one edit: the deliberate test paragraph in `example/content/posts/2022-10-13-an-mdx-post.mdx`, escaped to reproduce v1's output exactly (the only sanctioned exception to the §8 rule against editing reference content). HTML comments remain auto-converted (§2.1).
+
 ### 2.4 Quirks to adjudicate during implementation
 
 Each must be resolved with an explicit freeze-or-fix decision recorded in the migration guide:
 
 - rehype-highlight major-version bump may change emitted class names/markup — diff against golden masters and decide.
 - `parseArgs` strips all dashes from flag names (`--fo-o` → `foo`) — keep or formalize.
-- **Braces in MDX prose** (found in T6). MDX 1 printed `{…}` in paragraphs literally; MDX 3 evaluates it as an expression. Across all 36 known `.mdx` files this affects one deliberate test paragraph in `example` (`{{new Date().getFullYear()}}`, which no longer parses) and two leftover Nunjucks `{% include %}` lines on tomhazledine.com. Either emulate MDX 1 (escape braces in prose blocks) or adopt MDX 3 semantics (and sanction one `example` content edit).
+- ~~Braces in MDX prose~~ — resolved in T6 as §2.3.11.
 
 ## 3. Architecture
 
@@ -172,7 +176,7 @@ No test for the SSG may depend on network access.
 - Silent partial builds or swallowed errors
 - React as a dependency
 - Client-side JavaScript in default output (islands are opt-in, phase 2)
-- Editing content files in `docs/` or `example/` to make v2 pass (templates may be migrated; content may not)
+- Editing content files in `docs/` or `example/` to make v2 pass (templates may be migrated; content may not). One sanctioned exception: §2.3.11.
 
 ## 9. Assumptions (confirmed by maintainer, 2026-10-24)
 
