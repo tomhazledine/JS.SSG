@@ -82,11 +82,12 @@ Open question from T5: string templates inject `${content}` bare, but JSX can on
 
 ### T8: `site` object, collections, pagination — S
 `allPages`/`pages`/`posts`, `collections.keys`/`.pages`, date sort with dateless-last (§2.3.5), pagination over `posts` (§2.3.6). Export `Site`/`Page`/`PageProps`/`Pagination` types with the `excludeFromCollections` double duty documented.
-- [ ] Unit tests: grouping (string vs array keys), sorting, pagination next/prev
-- [ ] Linear-time construction (no reduce-spread)
+- [x] Unit tests: grouping (string vs array keys), sorting, pagination next/prev
+- [x] Linear-time construction (no reduce-spread): one grouping pass per key; pagination sequences precomputed once per build, so each page's links are a lookup
+- Notes: content order is folder-by-folder (matches v1's walk on all three sites). Blog spike (scratch copy, imports rewritten, Nunjucks lines removed): 80/98 pages match v1 exactly, including every `PostNav` and collection page. The other 18 are MDX 1→3 content changes (T15), highlight.js (T9), and footnote markup (T9). Added remark-gfm: MDX 1 had GFM built in and 10 blog posts use tables/footnotes/strikethrough. Proposed SPEC §2.3.12 (pagination for pages outside a sequence).
 
 ### T9: Markdown/highlight parity adjudication — S
-Resolve §2.4: rehype-highlight output vs golden; `parseArgs` dash stripping. Record freeze-or-fix in MIGRATION.md.
+Resolve §2.4: rehype-highlight output vs golden; `parseArgs` dash stripping; MDX footnote markup (remark-gfm vs MDX 1, found in T8). Record freeze-or-fix in MIGRATION.md.
 - [ ] Both decisions recorded; golden diffs for code blocks either zero or accepted with a note
 
 ### T10: Outputs — RSS, sitemap, search — M
@@ -123,7 +124,7 @@ Zero-dep `node:http` static server (index.html resolution, content types), watch
 - [ ] `pnpm release` publishes under the `next` dist-tag (so `latest` stays on v1)
 
 ### T15: Migrate tomhazledine.com — M
-Known migration items from the survey: rewrite `./X.js` sibling imports to `./X.jsx`; keep `import { markdown } from "jsssg"` working; `config.json` → `jsssg.config.json`; point `jsssg` dep at the rc; drop now-unneeded `react`/`react-dom` deps if nothing else uses them; delete the two Nunjucks `{% include %}` lines in `web-audio-delay.mdx` (fail under MDX 3, visible junk on the live site today); clean up the leftover `{% %}` tags in 4 `.md` posts (T5 markdown parity). Build, diff against its T2 baseline. Every diff is fixed in jsssg (→ new rc) or accepted and noted.
+Known migration items from the survey: rewrite `./X.js` sibling imports to `./X.jsx`; keep `import { markdown } from "jsssg"` working; `config.json` → `jsssg.config.json`; point `jsssg` dep at the rc; drop now-unneeded `react`/`react-dom` deps if nothing else uses them; delete the two Nunjucks `{% include %}` lines in `web-audio-delay.mdx` (fail under MDX 3, visible junk on the live site today); clean up the leftover `{% %}` tags in 4 `.md` posts (T5 markdown parity). From the T8 spike: fix `layout: article.njk` in `podcasts-for-nerds/pending.md` and `success.md` (falls back silently today); `NewsletterSignup`'s `required=""` (React dropped it, Preact keeps it: decide whether the field should be required); `<Maths string="\\…">` attribute escapes, 18 uses in 3 posts → `string={"\\…"}`; one `alt="…\n…"` in `llm-related-posts`; `<figcaption>` text on its own line now becomes a `<p>` (7 posts). Build, diff against its T2 baseline. Every diff is fixed in jsssg (→ new rc) or accepted and noted.
 - [ ] Site builds on the rc with only accepted diffs
 - [ ] Deployed and live for a soak period
 - [ ] Any gaps found are fed back into MIGRATION.md

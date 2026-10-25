@@ -22,7 +22,18 @@ export const listFiles = async (root: string, ignore?: string): Promise<string[]
         .map(entry => toPosix(path.relative(root, path.join(entry.parentPath, entry.name))))
         .filter(file => path.extname(file) !== "")
         .filter(file => !ignored || (file !== ignored && !file.startsWith(`${ignored}/`)))
-        .sort();
+        .sort(bySegments);
+};
+
+// Folder-by-folder order, as a depth-first walk would visit them: `posts/a.md`
+// comes before `posts.md`.
+const bySegments = (a: string, b: string): number => {
+    const left = a.split("/");
+    const right = b.split("/");
+    for (let index = 0; index < Math.min(left.length, right.length); index++) {
+        if (left[index] !== right[index]) return left[index]! < right[index]! ? -1 : 1;
+    }
+    return left.length - right.length;
 };
 
 const toPosix = (value: string) => value.split(path.sep).join("/");

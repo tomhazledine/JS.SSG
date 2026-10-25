@@ -70,7 +70,8 @@ v2 adds `<!DOCTYPE html>` for you.
 Templates render with Preact, through jsssg's own copy, so you don't install it. React-style JSX (`className`, `htmlFor`, `style={{ … }}`) keeps working. Things to check:
 
 - Imports from `react` (hooks, `Fragment`, etc.) should come from `preact` or `preact/hooks`.
-- Output differences you may see when comparing with v1 are cosmetic: style attributes gain a trailing `;` (`style="color:red;"`).
+- **Boolean attributes set to `""`.** React treats `required=""` (and `disabled=""`, `checked=""`, …) as false and drops the attribute. Preact keeps it, so the attribute takes effect. Write `required` (or `required={true}`) if you mean it, and remove it if you don't.
+- Other differences you may see when comparing with v1 are cosmetic: style attributes gain a trailing `;` (`style="color:red;"`).
 
 ## MDX content (MDX 1 → MDX 3)
 
@@ -104,6 +105,31 @@ MDX 1 printed `{…}` in a paragraph literally. In MDX 3 it is a JavaScript expr
 
 Leftover template-language tags (`{% include … %}`, `{{ … }}`) in `.mdx` files now fail to compile. In v1 they showed up as literal text on the page, so they're worth removing anyway.
 
+### Backslashes in JSX attribute strings are literal
+
+MDX 1 processed escape sequences inside quoted attribute values, so `string="\\frac{a}{b}"` arrived as `\frac{a}{b}` and `alt="one\ntwo"` contained a newline. MDX 3 keeps quoted attribute values exactly as written. Use a JavaScript string expression when you need escapes:
+
+```diff
+- <Maths string="\\text{F1} = 2 \\times x" />
++ <Maths string={"\\text{F1} = 2 \\times x"} />
+```
+
+### Text on its own line inside an element becomes a paragraph
+
+In MDX 3, text placed on its own line inside a JSX element is parsed as a block, so it gets wrapped in `<p>`:
+
+```mdx
+<figcaption>
+    A caption
+</figcaption>
+```
+
+renders `<figcaption><p>A caption</p></figcaption>`. Keep the text on the same line as the tags (`<figcaption>A caption</figcaption>`) to avoid the wrapper. Relatedly, an element on its own line (e.g. a custom element like `<stacked-sparklines>`) is no longer wrapped in a `<p>`.
+
+### GFM
+
+Tables, footnotes and `~~strikethrough~~` keep working in MDX (v1's MDX 1 had them built in; v2 adds remark-gfm). Footnote markup: _(pending: T9)_.
+
 ### HTML comments
 
 `<!-- … -->` is invalid MDX 3, but v2 converts comments for you, and as in v1 they don't appear in the output. No change needed.
@@ -124,7 +150,9 @@ These v1 behaviours change deliberately. Most only affect edge cases:
 | Frontmatter was read from before the first `---` anywhere in the file | Only recognised when the file starts with `---` |
 | `content/index/bar.md` became `/bar/` | Becomes `/index/bar/`; only a final `index` collapses |
 | A missing `layout` silently fell back to `Main` | Still falls back, with a warning |
-| `pagination.all` paged through standalone pages | Pages through `posts` _(lands in T8)_ |
+| Sorting by `date` crashed on pages without one | Dateless pages sort last |
+| A page outside a pagination sequence got the newest page as `prev` | Gets no links _(pending sign-off)_ |
+| `pagination.all` paged through standalone pages | Pages through `posts` |
 | `--clean` crashed | Works _(lands in T12)_ |
 
 ## Config _(pending: T12)_

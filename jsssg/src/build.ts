@@ -9,7 +9,7 @@ import { markdown } from "./render/markdown.ts";
 import { renderMdx } from "./render/mdx.tsx";
 import { renderPage } from "./render/page.tsx";
 import { loadTemplates, type Templates } from "./render/templates.ts";
-import { buildSite } from "./site.ts";
+import { buildSite, paginator } from "./site.ts";
 import type { Page, Site } from "./types.ts";
 
 export type BuildOptions = {
@@ -99,6 +99,7 @@ export const build = async (options: BuildOptions): Promise<BuildResult> => {
 
     const templates = await loadTemplates(ctx.paths.templates, ctx.generation);
     const site = buildSite(ctx.config, pages);
+    const paginate = paginator(site);
 
     for (const page of pages) {
         const layout = page.frontmatter.layout;
@@ -111,7 +112,7 @@ export const build = async (options: BuildOptions): Promise<BuildResult> => {
         pages.map(async page => {
             try {
                 const content = await renderBody(ctx, page, templates, site);
-                const html = renderPage({ page, content, templates, site, pagination: false });
+                const html = renderPage({ page, content, templates, site, pagination: paginate(page) });
                 return { page, html };
             } catch (error) {
                 const { message } = error as Error;

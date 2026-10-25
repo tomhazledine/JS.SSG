@@ -20,8 +20,31 @@ export type Page = {
     sourcePath: string;
 };
 
-// Refined with collection pagination in T8.
-export type Pagination = false | Record<string, unknown>;
+export type PaginationLinks = {
+    /** The next newer page, or `false` at the newest end. */
+    next: Page | false;
+    /** The next older page, or `false` at the oldest end. */
+    prev: Page | false;
+};
+
+/**
+ * `false` for pages without a `date`. Otherwise `all` steps through every
+ * dated post, and each collection the page belongs to has links per value,
+ * e.g. `pagination.tags.articles`.
+ */
+export type Pagination =
+    | false
+    | {
+          all: PaginationLinks;
+          [collection: string]: PaginationLinks | Record<string, PaginationLinks>;
+      };
+
+export type Collections = {
+    /** Every value used for each collection key, in first-seen order. */
+    keys: Record<string, Array<string | number>>;
+    /** Pages per collection key and value, newest first; standalone pages excluded. */
+    pages: Record<string, Record<string, Page[]>>;
+};
 
 /**
  * Passed to every template and MDX page. `config.data` is spread in at the
@@ -38,6 +61,7 @@ export type Site = {
     pages: Page[];
     /** Everything else: dated, collection-member content. */
     posts: Page[];
+    collections: Collections;
 };
 
 export type PageProps = {

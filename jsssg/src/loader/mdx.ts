@@ -3,6 +3,7 @@ import type { Program } from "estree";
 import rehypeHighlight from "rehype-highlight";
 import rehypeSlug from "rehype-slug";
 import { defListHastHandlers, remarkDefinitionList } from "remark-definition-list";
+import remarkGfm from "remark-gfm";
 
 import { locateFrontmatter } from "../content/frontmatter.ts";
 
@@ -123,7 +124,8 @@ export const compileMdx = (source: string, filePath: string): string => {
                 },
                 {
                     jsxImportSource: "preact",
-                    remarkPlugins: [remarkDefinitionList],
+                    // MDX 1 included GFM (tables, footnotes, strikethrough); MDX 3 doesn't.
+                    remarkPlugins: [remarkGfm, remarkDefinitionList],
                     remarkRehypeOptions: { handlers: defListHastHandlers },
                     rehypePlugins: [rehypeSlug, rehypeHighlight],
                     recmaPlugins: [recmaPageSiteScope]

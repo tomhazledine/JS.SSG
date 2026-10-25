@@ -25,14 +25,22 @@ describe("listFiles", () => {
             "posts/drafts/d.md"
         ]);
         expect(await listFiles(root, "posts/drafts/")).toEqual([
-            "drafts-old/c.md",
             "drafts/a.md",
             "drafts/nested/b.md",
+            "drafts-old/c.md",
             "my-drafts-post.md"
         ]);
     });
 
     it("returns nothing for a missing directory", async () => {
         expect(await listFiles("/definitely/not/here")).toEqual([]);
+    });
+});
+
+describe("listFiles order", () => {
+    it("walks folder by folder, so a folder's files precede a same-named file", async () => {
+        const root = makeSite();
+        await writeFiles(root, { "posts.md": "", "posts/a.md": "", "post.md": "", "a/z.md": "" });
+        expect(await listFiles(root)).toEqual(["a/z.md", "post.md", "posts/a.md", "posts.md"]);
     });
 });

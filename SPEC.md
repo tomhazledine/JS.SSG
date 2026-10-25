@@ -38,7 +38,7 @@ Existing sites' content directories, config values, and build output must keep w
 
 **Output artifacts.** `feed.xml` (Atom; same element structure, absolute URLs, SVGs stripped from content), `sitemap.xml`, `search-data.json` (same shape: selected frontmatter fields + `url` + `content` as an array of ≤240-char sentence strings), public files copied verbatim, SCSS compiled to `{appName.}name.css` (files starting with `_` skipped), same autoprefixer + cssnano processing.
 
-**Markdown rendering.** markdown-it with `html: true` and plugins: anchor, attrs, footnote, deflist, implicit-figures (`figcaption: true`, `copyAttrs: "class"`), indented `code` rule disabled. MDX rendering keeps deflist, heading slugs, and code highlighting (rehype-highlight-compatible class names).
+**Markdown rendering.** markdown-it with `html: true` and plugins: anchor, attrs, footnote, deflist, implicit-figures (`figcaption: true`, `copyAttrs: "class"`), indented `code` rule disabled. MDX rendering keeps deflist, heading slugs, code highlighting (rehype-highlight-compatible class names), and GFM (tables, footnotes, strikethrough: built into MDX 1, added via remark-gfm in MDX 3).
 
 **MDX bare identifiers.** v1 exposed `page` and `site` as bare identifiers inside MDX content (`{page.title}`). MDX v3 has no scope option; v2 must preserve this by injecting a `const { page, site } = props` prologue during compilation. Existing `.mdx` content must not need edits.
 
@@ -79,6 +79,10 @@ Existing sites' content directories, config values, and build output must keep w
 
 11. MDX content follows MDX 3 syntax: `{…}` in prose is a JavaScript expression (MDX 1 printed it literally). Literal braces need escaping (`\{`). Across the 36 known `.mdx` files this needed one edit: the deliberate test paragraph in `example/content/posts/2022-10-13-an-mdx-post.mdx`, escaped to reproduce v1's output exactly (the only sanctioned exception to the §8 rule against editing reference content). HTML comments remain auto-converted (§2.1).
 
+**Added in T8, pending maintainer sign-off.**
+
+12. A page missing from a pagination sequence (e.g. `excludeFromCollections: true` but tagged) gets `{ next: false, prev: false }`. v1 couldn't find it, so it gave `prev` = the newest page in that sequence. No known content hits this.
+
 ### 2.4 Quirks to adjudicate during implementation
 
 Each must be resolved with an explicit freeze-or-fix decision recorded in the migration guide:
@@ -86,6 +90,7 @@ Each must be resolved with an explicit freeze-or-fix decision recorded in the mi
 - rehype-highlight major-version bump may change emitted class names/markup — diff against golden masters and decide.
 - `parseArgs` strips all dashes from flag names (`--fo-o` → `foo`) — keep or formalize.
 - ~~Braces in MDX prose~~ — resolved in T6 as §2.3.11.
+- **MDX footnote markup** (found in T8). MDX 1 emitted `<sup id="fnref-1"><a class="footnote-ref" href="#fn-1">` and `<div class="footnotes"><hr><ol>`; remark-gfm emits `data-footnote-ref`, `user-content-` ids, and a `<section data-footnotes>` with an `sr-only` "Footnotes" heading (visible on sites without that CSS class). `.md` pages use markdown-it-footnote's markup, which differs from both. Accept the new markup or reshape it to v1's.
 
 ## 3. Architecture
 
