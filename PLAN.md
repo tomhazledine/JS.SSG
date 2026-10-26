@@ -89,7 +89,7 @@ Open question from T5: string templates inject `${content}` bare, but JSX can on
 - Notes: content order is folder-by-folder (matches v1's walk on all three sites). Blog spike (scratch copy, imports rewritten, Nunjucks lines removed): 80/98 pages match v1 exactly, including every `PostNav` and collection page. The other 18 are MDX 1→3 content changes (T15), highlight.js (T9), and footnote markup (T9). Added remark-gfm: MDX 1 had GFM built in and 10 blog posts use tables/footnotes/strikethrough. SPEC §2.3.12 (pagination for pages outside a sequence) signed off.
 
 ### T9: Markdown/highlight parity adjudication — S
-Resolve §2.4: rehype-highlight output vs golden; `parseArgs` dash stripping; MDX footnote markup (remark-gfm vs MDX 1, found in T8). Record freeze-or-fix in MIGRATION.md.
+Resolve §2.4: rehype-highlight output vs golden; `parseArgs` dash stripping; MDX footnote markup (remark-gfm vs MDX 1, found in T8); tabs in MDX code blocks (MDX 1 expanded them to spaces; MDX 3 keeps tabs, which browsers render 8 wide without `tab-size`; found in T11 on `so-long-and-thanks-for-all-the-sass`). Record freeze-or-fix in MIGRATION.md.
 - [ ] Both decisions recorded; golden diffs for code blocks either zero or accepted with a note
 
 ### T10: Outputs — RSS, sitemap, search — M
@@ -99,10 +99,11 @@ Reuse the single render; RSS absolute-URL + SVG-strip transforms, Atom via nativ
 
 ### T11: Assets — public files, stylesheets, `--images` — M
 Per SPEC §2.5: copy the public dir; compile entry stylesheets (`_` files skipped) to `{appName.}name.css` with esbuild (bundle, minify, `cssTarget`); `.scss` entries compiled with the site's own `sass` first, with a clear error if it's missing; port `--images` unchanged (sharp resize sizes, svgo, copy icns/ico/gif). Remove sass/postcss/autoprefixer/cssnano from jsssg.
-- [ ] Public files match golden for `docs` (and the blog spike)
-- [ ] `.css` and `.scss` entries both compile; partials are skipped; a missing `sass` fails with the install hint
+- [x] Public files match golden for `docs` (and the blog spike)
+- [x] `.css` and `.scss` entries both compile; partials are skipped; a missing `sass` fails with the install hint
 - [ ] `docs` CSS diffs vs golden recorded as accepted after visual review (pending T13's dev server)
-- [ ] `--images` produces the same file set and dimensions as v1 on the blog's images dir
+- [x] `--images` produces the same file set and dimensions as v1 on the blog's images dir
+- Notes: `sass` is loaded from the site via `importFromSite()` (a virtual module in the site root, so Node resolves it as the site would, with no `createRequire`). Repeated Sass deprecations are collapsed into one warning per type. Everything is rendered and compiled before anything is written; public files override generated output (with a warning), then stylesheets. `docs` now has `sass` as a devDependency. `docs/app.css` vs v1: differences are cssnano's restructuring (sorted declarations, merged rules, minified custom-property values) and dropped obsolete prefixes (`::-moz-selection`, `-webkit-appearance`); no rule-level changes found, visual check pending. Blog spike with `--images`: every public file, stylesheet and image present, all 378 raster sizes match v1's dimensions; 16 SVGs differ (svgo 3 → 4: legacy attributes dropped, `viewBox` added in places, 4–11% smaller, same elements) → accepted in T15 triage. Build with images: 3.1s (v1 4.5s).
 
 ### T12: Config, CLI, errors — S
 Config resolution order (`.ts` → `.js` → `.json` → `config.json` with deprecation + ignored-files warning), deep merge, all CLI flags, working `--clean`, per-page error collection, non-zero exit, "Site generated" only when everything is on disk.

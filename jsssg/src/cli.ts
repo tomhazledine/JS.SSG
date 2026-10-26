@@ -28,7 +28,11 @@ if (args.includes("--version")) {
     console.log(version);
 } else {
     try {
-        const result = await build({ root: process.cwd(), config: await readConfig() });
+        const result = await build({
+            root: process.cwd(),
+            config: await readConfig(),
+            images: args.includes("--images")
+        });
         for (const warning of result.warnings) console.warn(`warning: ${warning}`);
         console.log(`Site generated at "${result.outDir}"`);
     } catch (error) {

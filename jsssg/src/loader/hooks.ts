@@ -4,12 +4,14 @@ import {
     type LoadHookSync,
     type ResolveHookSync
 } from "node:module";
+import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { compileMdx } from "./mdx.ts";
 import { isTransformable, transformSource } from "./transform.ts";
 
 const GENERATION_PARAM = "jsssg-generation";
+const SITE_IMPORT_PARAM = "jsssg-import";
 const PACKAGE_ROOT = new URL("../../", import.meta.url).href;
 
 // Site files are the user's own modules (templates, helpers, content). Their
@@ -23,6 +25,10 @@ const isPreact = (specifier: string): boolean =>
     specifier === "preact" || specifier.startsWith("preact/");
 
 const resolve: ResolveHookSync = (specifier, context, nextResolve) => {
+    if (specifier.includes(`${SITE_IMPORT_PARAM}=`)) {
+        return { url: specifier, format: "module", shortCircuit: true };
+    }
+
     // Templates must share jsssg's Preact instance (hooks and context break
     // across copies), and sites shouldn't need to install Preact themselves.
     if (isPreact(specifier)) {
@@ -43,6 +49,16 @@ const resolve: ResolveHookSync = (specifier, context, nextResolve) => {
 };
 
 const load: LoadHookSync = (url, context, nextLoad) => {
+    const siteImport = new URL(url).searchParams.get(SITE_IMPORT_PARAM);
+    if (siteImport) {
+        const specifier = JSON.stringify(siteImport);
+        return {
+            format: "module",
+            source: `import * as namespace from ${specifier}; export { namespace };`,
+            shortCircuit: true
+        };
+    }
+
     if (!isSiteFile(url)) return nextLoad(url, context);
     const filePath = fileURLToPath(url);
     const isMdx = filePath.endsWith(".mdx");
@@ -76,4 +92,20 @@ export const importSiteModule = async (
     const url = pathToFileURL(filePath);
     url.searchParams.set(GENERATION_PARAM, String(generation));
     return import(url.href);
+};
+
+/**
+ * Imports a package as the site would, resolving it from the site's own
+ * dependencies rather than jsssg's (e.g. an optional `sass`). Works through a
+ * virtual module that sits in the site root and re-exports the package.
+ */
+export const importFromSite = async (
+    specifier: string,
+    root: string
+): Promise<Record<string, unknown>> => {
+    registerLoader();
+    const url = pathToFileURL(path.join(root, "__jsssg_site_import__.mjs"));
+    url.searchParams.set(SITE_IMPORT_PARAM, specifier);
+    const { namespace } = (await import(url.href)) as { namespace: Record<string, unknown> };
+    return namespace;
 };

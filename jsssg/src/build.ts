@@ -1,6 +1,8 @@
 import { copyFile, mkdir, readFile, realpath, writeFile } from "node:fs/promises";
 import path from "node:path";
 
+import { processImages } from "./assets/images.ts";
+import { compileStylesheet, findStyleEntries, styleOutputPath } from "./assets/styles.ts";
 import { resolveConfig, type Config } from "./config.ts";
 import { parseFrontmatter } from "./content/frontmatter.ts";
 import { buildPagePaths } from "./content/paths.ts";
@@ -19,12 +21,18 @@ export type BuildOptions = {
     config?: unknown;
     /** Increment between builds in one process to pick up edited templates. */
     generation?: number;
+    /** Also process the images dir (v1's `--images`). */
+    images?: boolean;
 };
 
 export type BuildResult = {
     outDir: string;
     pages: number;
+    /** Content assets and public files copied verbatim. */
     copied: number;
+    stylesheets: number;
+    /** Image files written, when `images` was requested. */
+    images?: number;
     warnings: string[];
 };
 
@@ -32,7 +40,14 @@ type Context = {
     root: string;
     config: Config;
     generation: number;
-    paths: { in: string; out: string; templates: string };
+    paths: {
+        in: string;
+        out: string;
+        templates: string;
+        public: string;
+        images: string;
+        styles: string | null;
+    };
 };
 
 const MARKDOWN_EXTENSIONS = new Set([".md", ".mdx"]);
@@ -48,7 +63,10 @@ const createContext = async ({ root, config, generation = 0 }: BuildOptions): Pr
         paths: {
             in: path.resolve(absoluteRoot, resolved.in),
             out: path.resolve(absoluteRoot, resolved.out),
-            templates: path.resolve(absoluteRoot, resolved.templates)
+            templates: path.resolve(absoluteRoot, resolved.templates),
+            public: path.resolve(absoluteRoot, resolved.public),
+            images: path.resolve(absoluteRoot, resolved.images),
+            styles: resolved.styles ? path.resolve(absoluteRoot, resolved.styles) : null
         }
     };
 };
@@ -76,6 +94,16 @@ const renderBody = (ctx: Context, page: Page, templates: Templates, site: Site) 
     page.type === "mdx"
         ? renderMdx({ page, templates, site, generation: ctx.generation })
         : markdown(page.markdown);
+
+const copyInto = async (source: string, target: string) => {
+    await mkdir(path.dirname(target), { recursive: true });
+    await copyFile(source, target);
+};
+
+const writeInto = async (target: string, data: string) => {
+    await mkdir(path.dirname(target), { recursive: true });
+    await writeFile(target, data);
+};
 
 const settle = async <T>(tasks: Promise<T>[]) => {
     const results = await Promise.allSettled(tasks);
@@ -123,22 +151,68 @@ export const build = async (options: BuildOptions): Promise<BuildResult> => {
     );
     if (rendered.errors.length) failWith(rendered.errors, "rendering pages");
 
+    const { styles: stylesDir } = ctx.paths;
+    const styleEntries = stylesDir ? await findStyleEntries(stylesDir) : [];
+    const compiled = await settle(
+        styleEntries.map(async entry => ({
+            outputPath: path.join(ctx.paths.out, styleOutputPath(entry, ctx.config.appName)),
+            css: await compileStylesheet({
+                root: ctx.root,
+                file: path.join(stylesDir!, entry),
+                target: ctx.config.cssTarget,
+                warnings
+            })
+        }))
+    );
+    if (compiled.errors.length) failWith(compiled.errors, "compiling stylesheets");
+
+    // Everything is rendered and compiled before anything is written, so a
+    // failed build leaves the output untouched. Later steps win on collisions,
+    // as in v1: generated pages and content assets, then public files, then
+    // stylesheets.
+    const generated = new Set<string>();
     await Promise.all([
-        ...rendered.values.map(async ({ page, html }) => {
-            await mkdir(path.dirname(page.filePath), { recursive: true });
-            await writeFile(page.filePath, html);
+        ...rendered.values.map(({ page, html }) => {
+            generated.add(page.filePath);
+            return writeInto(page.filePath, html);
         }),
-        ...assetFiles.map(async file => {
+        ...assetFiles.map(file => {
             const target = path.join(ctx.paths.out, file);
-            await mkdir(path.dirname(target), { recursive: true });
-            await copyFile(path.join(ctx.paths.in, file), target);
+            generated.add(target);
+            return copyInto(path.join(ctx.paths.in, file), target);
         })
     ]);
+
+    const publicFiles = await listFiles(ctx.paths.public, undefined, { everything: true });
+    await Promise.all(
+        publicFiles.map(file => {
+            const target = path.join(ctx.paths.out, file);
+            if (generated.has(target)) {
+                warnings.push(`${path.join(ctx.paths.public, file)} replaces generated output at ${target}`);
+            }
+            return copyInto(path.join(ctx.paths.public, file), target);
+        })
+    );
+
+    await Promise.all(compiled.values.map(({ outputPath, css }) => writeInto(outputPath, css)));
+
+    let images: number | undefined;
+    if (options.images) {
+        const processed = await processImages({
+            imagesDir: ctx.paths.images,
+            outDir: ctx.paths.out,
+            sizes: ctx.config.imageSizes
+        });
+        warnings.push(...processed.warnings);
+        images = processed.written;
+    }
 
     return {
         outDir: ctx.paths.out,
         pages: pages.length,
-        copied: assetFiles.length,
+        copied: assetFiles.length + publicFiles.length,
+        stylesheets: compiled.values.length,
+        ...(images === undefined ? {} : { images }),
         warnings
     };
 };

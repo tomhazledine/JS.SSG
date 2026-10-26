@@ -30,7 +30,7 @@ Existing sites' content directories, config values, and build output must keep w
 
 **URLs & output paths.** `content/foo/bar.md` → `build/foo/bar/index.html` with URL `/foo/bar/`. `index.md` collapses (`/index/` → `/`). `permalink` frontmatter overrides: with a file extension it is the literal output path; without, it becomes `permalink/index.html`.
 
-**Config shape.** All v1 keys with the same defaults: `appName`, `in` ("content"), `out` ("build"), `templates` ("templates"), `images` ("images"), `public` ("public"), `styles` (false), `ignore` ("drafts"), `collections` (["categories","tags"]), `search` (true), `searchFields` (["title"]), `rss` (true), `sitemap` (true), `data` ({url: localhost}). User config deep-merges over defaults. v2 adds two optional keys for stylesheets, `cssTarget` and `transformStyles` (§2.5).
+**Config shape.** All v1 keys with the same defaults: `appName`, `in` ("content"), `out` ("build"), `templates` ("templates"), `images` ("images"), `public` ("public"), `styles` (false), `ignore` ("drafts"), `collections` (["categories","tags"]), `search` (true), `searchFields` (["title"]), `rss` (true), `sitemap` (true), `data` ({url: localhost}). User config deep-merges over defaults. v2 adds optional keys: `cssTarget` and `transformStyles` for stylesheets (§2.5), and `imageSizes` (default `[600, 400, 200, 160, 100]`) for `--images`.
 
 **Config file resolution** (new names, old fallback): `jsssg.config.ts` → `jsssg.config.js` (ESM default export) → `jsssg.config.json` → `config.json` (works, but logs a deprecation notice suggesting the rename — `config.json` makes Netlify mislabel projects as Hugo). If multiple exist, first match wins and a warning lists the ignored files.
 
@@ -44,7 +44,7 @@ Existing sites' content directories, config values, and build output must keep w
 
 **MDX 1 → 3 compatibility.** v1 used MDX 1. HTML comments (`<!-- -->`, invalid in MDX 2+) are rewritten to MDX comments before compiling, outside code; like MDX 1, they don't appear in the output. Braces in prose follow MDX 3 (§2.3.11).
 
-**CLI flags.** `--serve`, `--watch`, `--port=N` (default 8080), `--verbose`, `--clean`, `--images` all keep working. `--images` keeps its v1 behavior (process the images dir; jpg/png resized to configurable sizes — default `[600, 400, 200, 160, 100]` — svg optimized, icns/ico/gif copied) until the `<Image>` component supersedes it.
+**CLI flags.** `--serve`, `--watch`, `--port=N` (default 8080), `--verbose`, `--clean`, `--images` all keep working. `--images` keeps its v1 behavior (process the images dir into `<out>/images`; jpg/png copied plus one `name-{width}` copy per `imageSizes` entry, svg optimized with svgo, icns/ico/gif copied; svgo 4's output differs slightly from v1's svgo 3: legacy `enable-background`/`version` attributes dropped) until the `<Image>` component supersedes it.
 
 ### 2.2 Breaking: the template contract (migration guide required)
 
@@ -96,7 +96,7 @@ Each must be resolved with an explicit freeze-or-fix decision recorded in the mi
 
 v1 compiled every site's styles with Sass, then PostCSS (autoprefixer + cssnano). v2 makes plain CSS the default and Sass opt-in, so sites that don't use Sass don't carry it.
 
-- **Entry points are unchanged.** Every file in the `styles` dir (recursively) whose name doesn't start with `_` is an entry point, written to the output root as `{appName.}name.css`. `_` files are partials, only reached through imports. `styles: false` (the default) disables stylesheet handling.
+- **Entry points are unchanged.** Every file in the `styles` dir (recursively) with no `_`-prefixed file or folder in its path is an entry point, written as `{appName.}name.css` at the same relative path in the output (subfolders kept, as in v1). `_` files are partials, only reached through imports. `styles: false` (the default) disables stylesheet handling.
 - **Plain CSS by default, processed by esbuild** (already a dependency). `.css` entries are bundled (`@import` of local files is inlined), minified, and lowered to `cssTarget` (an esbuild target list; the default approximates browserslist `defaults` and is documented). Lowering covers modern syntax such as nesting, and adds the vendor prefixes esbuild knows for that target. It is not full autoprefixer coverage.
 - **SCSS is opt-in.** `.scss` entries are compiled with `sass` loaded from the *site's* own dependencies, then go through the same esbuild step. If a site has `.scss` entries but `sass` isn't installed, the build fails, saying to add `sass` to its devDependencies. `sass` is not a jsssg dependency.
 - **One transform hook.** `transformStyles(css, { file })`, available in JS/TS config only, receives each entry's CSS after Sass (if any) and before esbuild, and returns CSS (or a promise of it). This is how a site plugs in PostCSS, Tailwind, or anything else. There is no plugin system.

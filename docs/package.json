@@ -3,7 +3,9 @@
     "version": "1.0.0",
     "description": "Documentation for JS.SSG",
     "main": "index.js",
-    "devDependencies": {},
+    "devDependencies": {
+        "sass": "^1.106.1"
+    },
     "type": "module",
     "scripts": {
         "test": "echo \"Error: no test specified\" && exit 1",

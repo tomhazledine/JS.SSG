@@ -163,7 +163,11 @@ v1 ran every site's styles through Sass, autoprefixer and cssnano. v2 processes 
 - **Using `.scss`?** Add `sass` to your site's devDependencies (`pnpm add -D sass`). Without it, the build stops and tells you to.
 - **Plain `.css`**: local `@import`s are bundled, nesting and other modern syntax are lowered for older browsers, and the result is minified. Set `cssTarget` to change which browsers are targeted.
 - **PostCSS, Tailwind, etc.**: use `transformStyles` in `jsssg.config.js`/`.ts` to run your own processing on each entry stylesheet _(lands in T12)_, or set `styles: false` and have your own tool write into `public/`.
-- **Expect different CSS bytes.** esbuild's minifier differs from cssnano, and it adds fewer vendor prefixes than autoprefixer did. Check the result visually.
+- **Expect different CSS bytes.** esbuild's minifier differs from cssnano (it keeps declaration order and doesn't merge rules), and it adds fewer vendor prefixes than autoprefixer did. Check the result visually.
+
+## Images (`--images`)
+
+Unchanged: originals plus `name-600.jpg`-style copies for each width, now configurable with `imageSizes`. SVGs are optimised with svgo 4, which drops a few legacy attributes (`enable-background`, `version`) that svgo 3 kept.
 
 ## Config _(pending: T12)_
 

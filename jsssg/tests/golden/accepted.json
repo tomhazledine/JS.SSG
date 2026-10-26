@@ -1,12 +1,10 @@
 {
     "docs": {
         "pending": {
+            "app.css": "Visual review in T13's dev server: esbuild replaces cssnano + autoprefixer (SPEC §2.5)",
             "feed.xml": "T10 (RSS)",
             "sitemap.xml": "T10 (sitemap)",
             "search-data.json": "T10 (search index)",
-            "*.css": "T11 (public files, SCSS)",
-            "favicon.*": "T11 (public files)",
-            "fonts/**": "T11 (public files)",
             "example-master-layout/index.html": "T9 (highlight.js grammar)",
             "example-menu/index.html": "T9 (highlight.js grammar)",
             "feature-js-templates/index.html": "T9 (highlight.js grammar)",

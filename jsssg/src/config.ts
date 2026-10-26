@@ -12,8 +12,16 @@ export type Config = {
     searchFields: string[];
     rss: boolean;
     sitemap: boolean;
+    /** esbuild browser targets for stylesheets. */
+    cssTarget: string[];
+    /** Widths generated for jpg/png images by `--images`. */
+    imageSizes: number[];
     data: { url: string; [key: string]: unknown };
 };
+
+// Roughly browserslist `defaults`: Chrome/Edge 109 (the last Windows 7
+// release), Firefox ESR 115, Safari 15.6.
+export const DEFAULT_CSS_TARGET = ["chrome109", "edge109", "firefox115", "safari15.6", "ios15.6"];
 
 export const DEFAULT_PORT = 8080;
 
@@ -31,6 +39,8 @@ export const defaultConfig = (port = DEFAULT_PORT): Config => ({
     searchFields: ["title"],
     rss: true,
     sitemap: true,
+    cssTarget: DEFAULT_CSS_TARGET,
+    imageSizes: [600, 400, 200, 160, 100],
     data: { url: `http://localhost:${port}/` }
 });
 
