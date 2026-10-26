@@ -30,13 +30,13 @@ Existing sites' content directories, config values, and build output must keep w
 
 **URLs & output paths.** `content/foo/bar.md` → `build/foo/bar/index.html` with URL `/foo/bar/`. `index.md` collapses (`/index/` → `/`). `permalink` frontmatter overrides: with a file extension it is the literal output path; without, it becomes `permalink/index.html`.
 
-**Config shape.** All v1 keys with the same defaults: `appName`, `in` ("content"), `out` ("build"), `templates` ("templates"), `images` ("images"), `public` ("public"), `styles` (false), `ignore` ("drafts"), `collections` (["categories","tags"]), `search` (true), `searchFields` (["title"]), `rss` (true), `sitemap` (true), `data` ({url: localhost}). User config deep-merges over defaults.
+**Config shape.** All v1 keys with the same defaults: `appName`, `in` ("content"), `out` ("build"), `templates` ("templates"), `images` ("images"), `public` ("public"), `styles` (false), `ignore` ("drafts"), `collections` (["categories","tags"]), `search` (true), `searchFields` (["title"]), `rss` (true), `sitemap` (true), `data` ({url: localhost}). User config deep-merges over defaults. v2 adds two optional keys for stylesheets, `cssTarget` and `transformStyles` (§2.5).
 
 **Config file resolution** (new names, old fallback): `jsssg.config.ts` → `jsssg.config.js` (ESM default export) → `jsssg.config.json` → `config.json` (works, but logs a deprecation notice suggesting the rename — `config.json` makes Netlify mislabel projects as Hugo). If multiple exist, first match wins and a warning lists the ignored files.
 
 **The `site` object in templates and MDX.** `config.data` spread at the top level, plus `allPages` (every page), `pages` (standalone pages: those with `excludeFromCollections: true` — the about/contact/homepage kind), `posts` (everything else: the dated, collection-member content), `collections.keys` and `collections.pages` (grouped by collection key, sorted by `date` descending). Note the deliberate double duty of `excludeFromCollections`: it both excludes a page from collection groups/RSS *and* classifies it as a standalone "page" rather than a "post". A dedicated classifier key was considered and rejected — it would change frozen frontmatter semantics. v2 instead documents this clearly in the exported `Site` type and the docs site.
 
-**Output artifacts.** `feed.xml` (Atom; same element structure, absolute URLs, SVGs stripped from content), `sitemap.xml`, `search-data.json` (same shape: selected frontmatter fields + `url` + `content` as an array of ≤240-char sentence strings), public files copied verbatim, SCSS compiled to `{appName.}name.css` (files starting with `_` skipped), same autoprefixer + cssnano processing.
+**Output artifacts.** `feed.xml` (Atom; same element structure, absolute URLs, SVGs stripped from content), `sitemap.xml`, `search-data.json` (same shape: selected frontmatter fields + `url` + `content` as an array of ≤240-char sentence strings), public files copied verbatim, entry stylesheets compiled to `{appName.}name.css` (files starting with `_` skipped). Stylesheet *processing* changes in v2: see §2.5.
 
 **Markdown rendering.** markdown-it with `html: true` and plugins: anchor, attrs, footnote, deflist, implicit-figures (`figcaption: true`, `copyAttrs: "class"`), indented `code` rule disabled. MDX rendering keeps deflist, heading slugs, code highlighting (rehype-highlight-compatible class names), and GFM (tables, footnotes, strikethrough: built into MDX 1, added via remark-gfm in MDX 3).
 
@@ -92,6 +92,17 @@ Each must be resolved with an explicit freeze-or-fix decision recorded in the mi
 - ~~Braces in MDX prose~~ — resolved in T6 as §2.3.11.
 - **MDX footnote markup** (found in T8). MDX 1 emitted `<sup id="fnref-1"><a class="footnote-ref" href="#fn-1">` and `<div class="footnotes"><hr><ol>`; remark-gfm emits `data-footnote-ref`, `user-content-` ids, and a `<section data-footnotes>` with an `sr-only` "Footnotes" heading (visible on sites without that CSS class). `.md` pages use markdown-it-footnote's markup, which differs from both. Accept the new markup or reshape it to v1's.
 
+### 2.5 Stylesheets (redesigned before T11, signed off by the maintainer 2026-10-26)
+
+v1 compiled every site's styles with Sass, then PostCSS (autoprefixer + cssnano). v2 makes plain CSS the default and Sass opt-in, so sites that don't use Sass don't carry it.
+
+- **Entry points are unchanged.** Every file in the `styles` dir (recursively) whose name doesn't start with `_` is an entry point, written to the output root as `{appName.}name.css`. `_` files are partials, only reached through imports. `styles: false` (the default) disables stylesheet handling.
+- **Plain CSS by default, processed by esbuild** (already a dependency). `.css` entries are bundled (`@import` of local files is inlined), minified, and lowered to `cssTarget` (an esbuild target list; the default approximates browserslist `defaults` and is documented). Lowering covers modern syntax such as nesting, and adds the vendor prefixes esbuild knows for that target. It is not full autoprefixer coverage.
+- **SCSS is opt-in.** `.scss` entries are compiled with `sass` loaded from the *site's* own dependencies, then go through the same esbuild step. If a site has `.scss` entries but `sass` isn't installed, the build fails, saying to add `sass` to its devDependencies. `sass` is not a jsssg dependency.
+- **One transform hook.** `transformStyles(css, { file })`, available in JS/TS config only, receives each entry's CSS after Sass (if any) and before esbuild, and returns CSS (or a promise of it). This is how a site plugs in PostCSS, Tailwind, or anything else. There is no plugin system.
+- **Bring your own pipeline.** With `styles: false`, any tool that writes into the `public` dir works: jsssg copies the output, and the dev server watches `public` (T13).
+- **Output changes vs v1.** esbuild's minifier and lowering emit different CSS from cssnano + autoprefixer, so golden CSS diffs are expected. They're reviewed visually in the dev server and recorded as accepted differences, like any other.
+
 ## 3. Architecture
 
 **Monorepo.** pnpm workspaces (`pnpm-workspace.yaml`; the phantom `site` workspace is removed). `docs` and `example` depend on `"jsssg": "workspace:*"` so the local build is always linked — this replaces the v1 chore of pinning exact versions after every release.
@@ -106,7 +117,7 @@ Each must be resolved with an explicit freeze-or-fix decision recorded in the mi
 
 **Watch & serve.** Watcher covers content, templates, styles, and public dirs; rebuilds are debounced and serialized (no overlapping builds). Dev server is a small zero-dependency `node:http` static server (dev-only; index.html resolution + content types) replacing unmaintained `node-static`.
 
-**Dependency policy.** Runtime deps limited to: preact, preact-render-to-string, esbuild, @mdx-js/mdx + remark/rehype plugins, markdown-it + plugins, yaml, sass, postcss + autoprefixer + cssnano, sharp, svgo. Dropped: react, react-dom, @mdx-js/runtime, moment (native `Date`/`Intl` — dates are `YYYY-MM-DD` strings and Atom needs ISO 8601), xmldom (Preact's renderer escapes text children; the Atom `<content type="html">` payload is escaped text), node-static, node-watch (evaluate `node:fs` `watch` recursive vs. a maintained watcher).
+**Dependency policy.** Runtime deps limited to: preact, preact-render-to-string, esbuild, @mdx-js/mdx + remark/rehype plugins, markdown-it + plugins, yaml, sharp, svgo. `sass` is loaded from the site's own dependencies when it has `.scss` styles (§2.5). Dropped: react, react-dom, @mdx-js/runtime, postcss, autoprefixer, cssnano (esbuild processes CSS), moment (native `Date`/`Intl` — dates are `YYYY-MM-DD` strings and Atom needs ISO 8601), xmldom (Preact's renderer escapes text children; the Atom `<content type="html">` payload is escaped text), node-static, node-watch (evaluate `node:fs` `watch` recursive vs. a maintained watcher).
 
 **Islands (phase 2 sketch, for architectural headroom only).** An island marker (wrapper component or prop) records which components need hydration during the static render; a post-render step bundles each island entry (component + preact) with esbuild and emits placeholder-targeted hydration scripts. Phase 1 must keep the render path pluggable enough for this (render-time side-channel like the `<Image>` registry) but builds none of it.
 
@@ -115,7 +126,7 @@ Each must be resolved with an explicit freeze-or-fix decision recorded in the mi
 ```
 /                       pnpm workspace root (pnpm-workspace.yaml, .prettierrc)
 ├── jsssg/              the package (TypeScript src/ → dist/)
-│   ├── src/            cli.ts, build.ts, config.ts, content/, render/, loader/, outputs/ (rss, sitemap, search), assets/ (sass, images), server/, watch/
+│   ├── src/            cli.ts, build.ts, config.ts, content/, render/, loader/, outputs/ (rss, sitemap, search), assets/ (styles, images, public), server/, watch/
 │   ├── tests/          unit + integration; tests/golden/ = v1-captured fixtures
 │   ├── v1/             read-only v1 source, shrinking as modules are ported; removed before 2.0.0
 │   └── package.json    jsssg@2.0.0, type: module, bin → dist/cli.js

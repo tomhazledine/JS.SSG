@@ -73,6 +73,8 @@ Context object (no module state), content scan with segment-based ignore (§2.3.
 
 ## Phase 2: Content-contract parity
 
+**Order revised 2026-10-26:** T11 → T13 → T9 → T10 → T12, so the maintainer can review output in a browser sooner (T9's markup decisions are easier with rendered pages). T13 needs only minimal `--serve`/`--watch`/`--port` parsing; T12 formalises the CLI.
+
 ### T7: Port reference templates + start MIGRATION.md — M
 Port `docs/templates` and `example/templates` to default-export, filename-keyed `.jsx`/`.tsx` (e.g. `Home.js`/`Post.js` string templates → JSX). Record each change type in MIGRATION.md as a worked example.
 Open question from T5: string templates inject `${content}` bare, but JSX can only inject raw HTML via an element's `dangerouslySetInnerHTML`, so a straight port adds a wrapper `<div>`. Either accept those diffs (template change → output change) or document the parent-element pattern (`<body dangerouslySetInnerHTML={{ __html: `<h1>…</h1>${content}` }} />`, as the built-in default does) to reproduce v1 output exactly.
@@ -95,14 +97,17 @@ Reuse the single render; RSS absolute-URL + SVG-strip transforms, Atom via nativ
 - [ ] `feed.xml`, `sitemap.xml`, `search-data.json` structurally equal to golden
 - [ ] Unit test for sentence chunking
 
-### T11: Assets — public, SCSS, `--images` — S
-Public copy, sass + autoprefixer + cssnano with `{appName.}name.css` naming and `_` skipping, port `--images` (sharp resize sizes, svgo, copy icns/ico/gif).
-- [ ] `docs` CSS matches golden
-- [ ] `--images` produces the same file set as v1 on the example images dir
+### T11: Assets — public files, stylesheets, `--images` — M
+Per SPEC §2.5: copy the public dir; compile entry stylesheets (`_` files skipped) to `{appName.}name.css` with esbuild (bundle, minify, `cssTarget`); `.scss` entries compiled with the site's own `sass` first, with a clear error if it's missing; port `--images` unchanged (sharp resize sizes, svgo, copy icns/ico/gif). Remove sass/postcss/autoprefixer/cssnano from jsssg.
+- [ ] Public files match golden for `docs` (and the blog spike)
+- [ ] `.css` and `.scss` entries both compile; partials are skipped; a missing `sass` fails with the install hint
+- [ ] `docs` CSS diffs vs golden recorded as accepted after visual review (pending T13's dev server)
+- [ ] `--images` produces the same file set and dimensions as v1 on the blog's images dir
 
 ### T12: Config, CLI, errors — S
 Config resolution order (`.ts` → `.js` → `.json` → `config.json` with deprecation + ignored-files warning), deep merge, all CLI flags, working `--clean`, per-page error collection, non-zero exit, "Site generated" only when everything is on disk.
 - [ ] Unit tests: resolution order, merge
+- [ ] `cssTarget` and `transformStyles` (JS/TS config only) per SPEC §2.5; a `transformStyles` test using a real PostCSS plugin as a devDependency
 - [ ] A deliberately broken page → all failures reported, exit code ≠ 0, no "Site generated"
 
 ### Checkpoint 2
@@ -113,7 +118,7 @@ Config resolution order (`.ts` → `.js` → `.json` → `config.json` with depr
 
 ### T13: Watch + serve — S
 Zero-dep `node:http` static server (index.html resolution, content types), watcher over content/templates/styles/public, debounced + serialized rebuilds, cache-busted template reloads.
-- [ ] Editing a template, a content file, and an SCSS file each trigger exactly one rebuild with fresh output
+- [ ] Editing a template, a content file, a stylesheet, and a public file each trigger exactly one rebuild with fresh output
 - [ ] Rapid saves never overlap builds
 
 ## Phase 4: Real-world rollout (the stability gate)
@@ -124,7 +129,7 @@ Zero-dep `node:http` static server (index.html resolution, content types), watch
 - [ ] `pnpm release` publishes under the `next` dist-tag (so `latest` stays on v1)
 
 ### T15: Migrate tomhazledine.com — M
-Known migration items from the survey: rewrite `./X.js` sibling imports to `./X.jsx`; keep `import { markdown } from "jsssg"` working; `config.json` → `jsssg.config.json`; point `jsssg` dep at the rc; drop now-unneeded `react`/`react-dom` deps if nothing else uses them; delete the two Nunjucks `{% include %}` lines in `web-audio-delay.mdx` (fail under MDX 3, visible junk on the live site today); clean up the leftover `{% %}` tags in 4 `.md` posts (T5 markdown parity). From the T8 spike: fix `layout: article.njk` in `podcasts-for-nerds/pending.md` and `success.md` (falls back silently today); `NewsletterSignup`'s `required=""` (React dropped it, Preact keeps it: decide whether the field should be required); `<Maths string="\\…">` attribute escapes, 18 uses in 3 posts → `string={"\\…"}`; one `alt="…\n…"` in `llm-related-posts`; `<figcaption>` text on its own line now becomes a `<p>` (7 posts). Build, diff against its T2 baseline. Every diff is fixed in jsssg (→ new rc) or accepted and noted.
+Known migration items from the survey: rewrite `./X.js` sibling imports to `./X.jsx`; keep `import { markdown } from "jsssg"` working; `config.json` → `jsssg.config.json`; point `jsssg` dep at the rc; drop now-unneeded `react`/`react-dom` deps if nothing else uses them; delete the two Nunjucks `{% include %}` lines in `web-audio-delay.mdx` (fail under MDX 3, visible junk on the live site today); clean up the leftover `{% %}` tags in 4 `.md` posts (T5 markdown parity). From the T8 spike: fix `layout: article.njk` in `podcasts-for-nerds/pending.md` and `success.md` (falls back silently today); `NewsletterSignup`'s `required=""` (React dropped it, Preact keeps it: decide whether the field should be required); `<Maths string="\\…">` attribute escapes, 18 uses in 3 posts → `string={"\\…"}`; one `alt="…\n…"` in `llm-related-posts`; `<figcaption>` text on its own line now becomes a `<p>` (7 posts). Styles: either add `sass` as a devDependency (quickest; Sass `@import` deprecation warnings until Dart Sass 3) or convert the 81 `.scss` files to plain CSS (mostly `@import` partials → CSS `@import`, plus 1 mixin, 15 `@extend`, 3 functions); drop the unused `postcss.config.cjs`. Build, diff against its T2 baseline. Every diff is fixed in jsssg (→ new rc) or accepted and noted.
 - [ ] Site builds on the rc with only accepted diffs
 - [ ] Deployed and live for a soak period
 - [ ] Any gaps found are fed back into MIGRATION.md
