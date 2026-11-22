@@ -73,7 +73,7 @@ Context object (no module state), content scan with segment-based ignore (§2.3.
 
 ## Phase 2: Content-contract parity
 
-**Order revised 2026-10-26:** T11 → T13 → T9 → T10 → T12, so the maintainer can review output in a browser sooner (T9's markup decisions are easier with rendered pages). T13 needs only minimal `--serve`/`--watch`/`--port` parsing; T12 formalises the CLI.
+**Order revised 2026-10-26:** T11 → T13 → T9 → T10 → T12 (T9b added after T9, 2026-11-22), so the maintainer can review output in a browser sooner (T9's markup decisions are easier with rendered pages). T13 needs only minimal `--serve`/`--watch`/`--port` parsing; T12 formalises the CLI.
 
 ### T7: Port reference templates + start MIGRATION.md — M
 Port `docs/templates` and `example/templates` to default-export, filename-keyed `.jsx`/`.tsx` (e.g. `Home.js`/`Post.js` string templates → JSX). Record each change type in MIGRATION.md as a worked example.
@@ -94,6 +94,15 @@ Resolve §2.4: rehype-highlight output vs golden; `parseArgs` dash stripping; MD
 - [ ] MDX footnote markup decided and implemented (split out by the maintainer to handle on its own)
 - Notes: highlight.js 11.11's only change on the reference sites is `default` in `export default (…)` → `hljs-title function_` (4 `docs` pages, accepted). Flags: strict `--flag`/`--flag=value`, unknown flags fail (built in T12). Tabs: kept, as `.md` always has; MIGRATION.md suggests `tab-size`. Footnotes: `.md` unchanged from v1; `.mdx` options are v1's MDX 1 markup, markdown-it-footnote's (same as `.md`), or remark-gfm's as-is. The blog's sidenotes CSS targets v1's classes in 6 `.mdx` posts.
 
+### T9b: One Markdown pipeline for `.md` and `.mdx` — M
+Per SPEC §2.6 (added in T9 after footnotes exposed the two-engine split): replace markdown-it with the shared remark/rehype pipeline; compile MDX asynchronously before import so async plugins work; `markdown()` uses the same pipeline. Remove markdown-it and its plugins.
+- [ ] `.md` and `.mdx` render the same Markdown to identical HTML (unit tests: footnotes, headings, code, tables, deflists, raw HTML)
+- [ ] Golden: `.md` page diffs in `docs`/`example` accepted with notes (heading ids, highlighting)
+- [ ] An async rehype plugin works in content; `markdown()` reports a clear error for one
+- [ ] `markdown()` in a template renders with the site's pipeline during a build (site plugins apply), and with the defaults outside one
+- [ ] MIGRATION.md: the §2.6 output changes with before/after and how to fix each (the blog's specific spots are listed in T15)
+- Spike (T9): 81 `.md` files across the three sites rendered through remark/rehype vs markdown-it. Changes, by file count: heading ids 50, footnotes 18, highlighting 13, Nunjucks leftovers 7 (T15), implicit figures 6, attribute syntax 5, single `~` 3, `<s>`→`<del>` 3; the rest serializer noise or markdown-it HTML bugs fixed.
+
 ### T10: Outputs — RSS, sitemap, search — M
 Reuse the single render; RSS absolute-URL + SVG-strip transforms, Atom via native `Date`; `hideFromSearch`; ≤240-char sentence chunks; never `null` entries. `RSS`/`Sitemap` overridable built-ins.
 - [ ] `feed.xml`, `sitemap.xml`, `search-data.json` structurally equal to golden
@@ -111,6 +120,7 @@ Per SPEC §2.5: copy the public dir; compile entry stylesheets (`_` files skippe
 Config resolution order (`.ts` → `.js` → `.json` → `config.json` with deprecation + ignored-files warning), deep merge, all CLI flags, working `--clean`, per-page error collection, non-zero exit, "Site generated" only when everything is on disk.
 - [ ] Unit tests: resolution order, merge
 - [ ] `cssTarget` and `transformStyles` (JS/TS config only) per SPEC §2.5; a `transformStyles` test using a real PostCSS plugin as a devDependency
+- [ ] `markdown.remarkPlugins`/`rehypePlugins`/`highlight` per SPEC §2.6, including package-name entries resolved from the site; a test with a real plugin as a devDependency
 - [ ] A deliberately broken page → all failures reported, exit code ≠ 0, no "Site generated"
 
 ### Checkpoint 2
@@ -134,6 +144,15 @@ Zero-dep `node:http` static server (index.html resolution, content types), watch
 
 ### T15: Migrate tomhazledine.com — M
 Known migration items from the survey: rewrite `./X.js` sibling imports to `./X.jsx`; keep `import { markdown } from "jsssg"` working; `config.json` → `jsssg.config.json`; point `jsssg` dep at the rc; drop now-unneeded `react`/`react-dom` deps if nothing else uses them; delete the two Nunjucks `{% include %}` lines in `web-audio-delay.mdx` (fail under MDX 3, visible junk on the live site today); clean up the leftover `{% %}` tags in 4 `.md` posts (T5 markdown parity). From the T8 spike: fix `layout: article.njk` in `podcasts-for-nerds/pending.md` and `success.md` (falls back silently today); `NewsletterSignup`'s `required=""` (React dropped it, Preact keeps it: decide whether the field should be required); `<Maths string="\\…">` attribute escapes, 18 uses in 3 posts → `string={"\\…"}`; one `alt="…\n…"` in `llm-related-posts`; `<figcaption>` text on its own line now becomes a `<p>` (7 posts). Styles: either add `sass` as a devDependency (quickest; Sass `@import` deprecation warnings until Dart Sass 3) or convert the 81 `.scss` files to plain CSS (mostly `@import` partials → CSS `@import`, plus 1 mixin, 15 `@extend`, 3 functions); drop the unused `postcss.config.cjs`. Build, diff against its T2 baseline. Every diff is fixed in jsssg (→ new rc) or accepted and noted.
+
+From the one-pipeline switch (T9b, SPEC §2.6; found by the T9 spike):
+- **Sidenotes CSS** (`assets/scss/_components.sidenotes.scss`): footnotes now use remark-gfm's markup in every post. Swap `.footnote-ref` → `[data-footnote-ref]` (now on the `<a>`, inside a plain `<sup>`) and `.footnote-backref` → `[data-footnote-backref]`; delete the `.footnotes-sep` / `.footnotes hr` rule (no `<hr>` any more). Add an `.sr-only` utility: the footnotes section now starts with `<h2 class="sr-only">Footnotes</h2>`, and the blog has no such class, so it would show. `_base.layout.scss` only uses `.footnotes`, so it's unaffected, and `sidenotes.js` needs no change (it only uses `.footnotes`, `li` ids and `a[href]`). Reference text in `.md` posts changes from `[1]` to `1`.
+- **Attribute syntax** (markdown-it-attrs) is no longer supported. Rewrite as HTML: `falling-back-in-love-with-music.md` lines 26 and 50 (`---{.hr--bump}` → `<hr class="hr--bump" />`); `futura-for-the-win.md` line 16 (`![…](…){.figure--left}` → `<figure class="figure--left"><img …></figure>`).
+- **Implicit figures** (a standalone image → `<figure>` + `<figcaption>` from its alt) are gone: 11 images in 6 posts (`first-post`, `bullet-journal-workflow`, `futura-for-the-win` ×2, `installing-acoustic-panels` ×4, `falling-back-in-love-with-music`, `oblique-strategies-via-npx`). Either write them as `<figure>` HTML, or add a rehype plugin for it in config (check the styling either way; v1 also emptied `alt`, which now keeps its text).
+- **Single `~` is strikethrough:** `podcasting-equipment.md` lines 33–51 use `~£85`-style prices, which now pair up into strikethrough; escape as `\~`. `adding-rss.md` line 30 and `fullpage-screenshots-in-firefox.md` line 33 look like intended strikethrough (v1 showed the tildes): keep, or switch to `~~…~~` for clarity.
+- **Heading ids change** in `.md` posts (GitHub slugger; `tabindex="-1"` gone). `podcasting-equipment.md`'s hand-written table of contents links to the old ids (`#1%2E-microphones`, `#2%2E-connections`, `#3%2E-software`, `#so-what-should-i-use%3F`): update to `#1-microphones`, `#2-connections`, `#3-software`, `#so-what-should-i-use`. No other post links to a `.md` post's heading. (`rugby-world-cup-2019.md`'s `#rugby-pools` link is already broken in v1: no such id.)
+- **Code blocks in `.md` posts are highlighted** now (13 posts), like `.mdx`: check they look right with the site's theme.
+- **`markdown()` in templates** (10 calls) renders with the same pipeline as content, so the footnote/heading/highlight changes apply there too.
 - [ ] Site builds on the rc with only accepted diffs
 - [ ] Deployed and live for a soak period
 - [ ] Any gaps found are fed back into MIGRATION.md
