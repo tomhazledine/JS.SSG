@@ -1,7 +1,6 @@
 {
     "docs": {
         "pending": {
-            "app.css": "Visual review in T13's dev server: esbuild replaces cssnano + autoprefixer (SPEC §2.5)",
             "feed.xml": "T10 (RSS)",
             "sitemap.xml": "T10 (sitemap)",
             "search-data.json": "T10 (search index)",
@@ -16,6 +15,10 @@
                 "masks": [
                     "<li class=\"meta__version\"><span class=\"meta__key\">Version:</span><span class=\"meta__value\">[^<]*"
                 ]
+            },
+            "app.css": {
+                "reason": "esbuild replaces cssnano + autoprefixer (SPEC §2.5): restructured/minified output and dropped obsolete prefixes; visually identical in the dev server (signed off in T13)",
+                "sha256": "537308fc8bc7dbded4364103d987c6ba80a6177080ac41cc8c06a9dc6e9d8605"
             }
         }
     },

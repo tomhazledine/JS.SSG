@@ -41,8 +41,8 @@ pnpm workspaces (drop phantom `site`), `workspace:*` links ✅ done in `T3a`; `j
 - [x] No `require`/CJS in source or `dist/`
 
 ### Checkpoint 0
-- [ ] Golden fixtures for reference sites + real-site baselines exist
-- [ ] Review with maintainer
+- [x] Golden fixtures for reference sites + real-site baselines exist
+- [x] Review with maintainer
 
 ## Phase 1: Tracer bullet (highest risk)
 
@@ -68,8 +68,8 @@ Context object (no module state), content scan with segment-based ignore (§2.3.
 - Notes: MDX 3 via the loader, frontmatter blanked line-for-line so errors point at the right line (`file:line:col`). HTML comments auto-converted (fixed 3 of 4 failing blog files). Render seam: every page body and layout goes through `render/html.ts`. Spike vs golden: `example` MDX pages match exactly; `docs` differs only in highlight.js grammar (T9) and the rendered jsssg version. 
 
 ### Checkpoint 1
-- [ ] Both reference sites produce HTML for every page through v2
-- [ ] Decision point: if the hook approach has proven shaky, revisit before building on it
+- [x] Both reference sites produce HTML for every page through v2
+- [x] Decision point: if the hook approach has proven shaky, revisit before building on it (signed off: the hook approach holds; proceeding)
 
 ## Phase 2: Content-contract parity
 
@@ -101,7 +101,7 @@ Reuse the single render; RSS absolute-URL + SVG-strip transforms, Atom via nativ
 Per SPEC §2.5: copy the public dir; compile entry stylesheets (`_` files skipped) to `{appName.}name.css` with esbuild (bundle, minify, `cssTarget`); `.scss` entries compiled with the site's own `sass` first, with a clear error if it's missing; port `--images` unchanged (sharp resize sizes, svgo, copy icns/ico/gif). Remove sass/postcss/autoprefixer/cssnano from jsssg.
 - [x] Public files match golden for `docs` (and the blog spike)
 - [x] `.css` and `.scss` entries both compile; partials are skipped; a missing `sass` fails with the install hint
-- [ ] `docs` CSS diffs vs golden recorded as accepted after visual review (pending T13's dev server)
+- [x] `docs` CSS diffs vs golden recorded as accepted after visual review in the T13 dev server
 - [x] `--images` produces the same file set and dimensions as v1 on the blog's images dir
 - Notes: `sass` is loaded from the site via `importFromSite()` (a virtual module in the site root, so Node resolves it as the site would, with no `createRequire`). Repeated Sass deprecations are collapsed into one warning per type. Everything is rendered and compiled before anything is written; public files override generated output (with a warning), then stylesheets. `docs` now has `sass` as a devDependency. `docs/app.css` vs v1: differences are cssnano's restructuring (sorted declarations, merged rules, minified custom-property values) and dropped obsolete prefixes (`::-moz-selection`, `-webkit-appearance`); no rule-level changes found, visual check pending. Blog spike with `--images`: every public file, stylesheet and image present, all 378 raster sizes match v1's dimensions; 16 SVGs differ (svgo 3 → 4: legacy attributes dropped, `viewBox` added in places, 4–11% smaller, same elements) → accepted in T15 triage. Build with images: 3.1s (v1 4.5s).
 
