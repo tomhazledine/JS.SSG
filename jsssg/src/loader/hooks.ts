@@ -7,7 +7,7 @@ import {
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-import { compileMdx } from "./mdx.ts";
+import { compileMdx, takePrecompiledMdx } from "./mdx.ts";
 import { isTransformable, transformSource } from "./transform.ts";
 
 const GENERATION_PARAM = "jsssg-generation";
@@ -63,6 +63,9 @@ const load: LoadHookSync = (url, context, nextLoad) => {
     const filePath = fileURLToPath(url);
     const isMdx = filePath.endsWith(".mdx");
     if (!isMdx && !isTransformable(filePath)) return nextLoad(url, context);
+
+    const precompiled = isMdx ? takePrecompiledMdx(filePath) : undefined;
+    if (precompiled !== undefined) return { format: "module", source: precompiled, shortCircuit: true };
 
     const { source } = nextLoad(url, { ...context, format: "module" });
     const compile = isMdx ? compileMdx : transformSource;

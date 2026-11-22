@@ -7,7 +7,14 @@ import { resolveConfig, type Config } from "./config.ts";
 import { parseFrontmatter } from "./content/frontmatter.ts";
 import { buildPagePaths } from "./content/paths.ts";
 import { listFiles } from "./content/scan.ts";
-import { markdown } from "./render/markdown.ts";
+import { importFromSite } from "./loader/index.ts";
+import {
+    activatePipeline,
+    createPipeline,
+    markdownProcessor,
+    type MarkdownPipeline,
+    type MarkdownProcessor
+} from "./render/markdown.ts";
 import { renderMdx } from "./render/mdx.tsx";
 import { renderPage } from "./render/page.tsx";
 import { loadTemplates, type Templates } from "./render/templates.ts";
@@ -42,6 +49,7 @@ type Context = {
     root: string;
     config: Config;
     generation: number;
+    markdown: { pipeline: MarkdownPipeline; processor: MarkdownProcessor };
     paths: {
         in: string;
         out: string;
@@ -70,10 +78,18 @@ const createContext = async ({ root, config, generation = 0, port }: BuildOption
     const resolved = resolveConfig(config, port);
     // The real path, so paths in messages match the URLs the loader reports.
     const absoluteRoot = await realpath(path.resolve(root));
+    const pipeline = await createPipeline(resolved.markdown, async name => {
+        const module = await importFromSite(name, absoluteRoot);
+        if (typeof module.default !== "function") {
+            throw new Error(`Markdown plugin "${name}" has no default export function`);
+        }
+        return module.default;
+    });
     return {
         root: absoluteRoot,
         config: resolved,
         generation,
+        markdown: { pipeline, processor: markdownProcessor(pipeline) },
         paths: resolveSitePaths(absoluteRoot, resolved)
     };
 };
@@ -97,10 +113,10 @@ const readPage = async (ctx: Context, file: string): Promise<Page> => {
     };
 };
 
-const renderBody = (ctx: Context, page: Page, templates: Templates, site: Site) =>
+const renderBody = async (ctx: Context, page: Page, templates: Templates, site: Site) =>
     page.type === "mdx"
-        ? renderMdx({ page, templates, site, generation: ctx.generation })
-        : markdown(page.markdown);
+        ? renderMdx({ page, templates, site, generation: ctx.generation, pipeline: ctx.markdown.pipeline })
+        : String(await ctx.markdown.processor.process(page.markdown));
 
 const copyInto = async (source: string, target: string) => {
     await mkdir(path.dirname(target), { recursive: true });
@@ -122,6 +138,16 @@ const settle = async <T>(tasks: Promise<T>[]) => {
 
 export const build = async (options: BuildOptions): Promise<BuildResult> => {
     const ctx = await createContext(options);
+    // Templates calling `markdown()` render with the site's pipeline.
+    const restorePipeline = activatePipeline(ctx.markdown.pipeline, ctx.markdown.processor);
+    try {
+        return await buildSiteFiles(ctx, options);
+    } finally {
+        restorePipeline();
+    }
+};
+
+const buildSiteFiles = async (ctx: Context, options: BuildOptions): Promise<BuildResult> => {
     const warnings: string[] = [];
 
     const files = await listFiles(ctx.paths.in, ctx.config.ignore);

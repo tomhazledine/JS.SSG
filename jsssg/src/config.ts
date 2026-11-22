@@ -1,3 +1,5 @@
+import type { MarkdownConfig } from "./render/markdown.ts";
+
 export type Config = {
     appName: string | false;
     in: string;
@@ -16,6 +18,8 @@ export type Config = {
     cssTarget: string[];
     /** Widths generated for jpg/png images by `--images`. */
     imageSizes: number[];
+    /** Markdown plugins and highlighting (SPEC §2.6). */
+    markdown: MarkdownConfig;
     data: { url: string; [key: string]: unknown };
 };
 
@@ -41,6 +45,7 @@ export const defaultConfig = (port = DEFAULT_PORT): Config => ({
     sitemap: true,
     cssTarget: DEFAULT_CSS_TARGET,
     imageSizes: [600, 400, 200, 160, 100],
+    markdown: { remarkPlugins: [], rehypePlugins: [], highlight: true },
     data: { url: `http://localhost:${port}/` }
 });
 

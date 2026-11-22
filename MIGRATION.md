@@ -1,6 +1,6 @@
 # Migrating from jsssg v1 to v2
 
-v2 keeps your **content** working: Markdown and MDX files, frontmatter, URLs, config values and output files behave as before, apart from the deliberate fixes listed below. What changes is the **template** layer, plus MDX syntax (v1 used MDX 1; v2 uses MDX 3).
+v2 keeps your **content** working: Markdown and MDX files, frontmatter, URLs, config values and output files behave as before, apart from the deliberate fixes listed below. What changes is the **template** layer, plus MDX syntax (v1 used MDX 1; v2 uses MDX 3) and some Markdown output, now that `.md` and `.mdx` share one renderer.
 
 The worked examples come from this repo's `docs/` and `example/` sites, which were migrated this way.
 
@@ -128,7 +128,7 @@ renders `<figcaption><p>A caption</p></figcaption>`. Keep the text on the same l
 
 ### GFM
 
-Tables, footnotes and `~~strikethrough~~` keep working in MDX (v1's MDX 1 had them built in; v2 adds remark-gfm). Footnote markup: _(pending: T9)_.
+Tables, footnotes and `~~strikethrough~~` keep working in MDX (v1's MDX 1 had them built in; v2 adds remark-gfm). Footnote markup changes, the same as in `.md` pages: see [Footnotes](#footnotes).
 
 ### HTML comments
 
@@ -183,9 +183,86 @@ Unchanged: originals plus `name-600.jpg`-style copies for each width, now config
 
 `config.json` keeps working. v2 also reads `jsssg.config.ts`, `jsssg.config.js` and `jsssg.config.json`, and suggests renaming `config.json`, which makes Netlify mistake your site for a Hugo project.
 
+## Markdown: one pipeline for `.md` and `.mdx`
+
+v1 rendered `.md` pages with markdown-it and `.mdx` pages with MDX, so the same Markdown came out differently depending on the file extension. v2 renders both, and the `markdown()` helper, with the same remark/rehype plugins: GFM (tables, footnotes, strikethrough, autolinks), definition lists, heading ids and code highlighting. Most `.md` pages come out the same. These are the changes:
+
+### Footnotes
+
+Footnotes use remark-gfm's markup everywhere (v1 had a different markup for `.md` and for `.mdx`):
+
+```html
+<p>Text<sup><a href="#user-content-fn-1" id="user-content-fnref-1" data-footnote-ref aria-describedby="footnote-label">1</a></sup></p>
+<section data-footnotes class="footnotes">
+    <h2 class="sr-only" id="footnote-label">Footnotes</h2>
+    <ol>
+        <li id="user-content-fn-1"><p>The note. <a href="#user-content-fnref-1" data-footnote-backref class="data-footnote-backref" aria-label="Back to reference 1">↩</a></p></li>
+    </ol>
+</section>
+```
+
+If you style footnotes:
+
+- `.footnote-ref` → `[data-footnote-ref]` (on the `<a>`; the `<sup>` has no class). The reference reads `1`, not `[1]`.
+- `.footnote-backref` → `[data-footnote-backref]`.
+- There's no `<hr>` (`.footnotes-sep`) before the footnotes any more.
+- The section starts with a "Footnotes" heading for screen readers, with the class `sr-only`. **Add an `sr-only` rule** if your CSS doesn't have one, or the heading shows:
+
+```css
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+```
+
+`.footnotes`, the `<li>` ids and the links between them work as before, so scripts that find footnotes that way (e.g. to turn them into sidenotes) keep working.
+
+### Heading ids
+
+Headings in `.md` pages get ids from the same slugger as GitHub (and as `.mdx` already did), and lose `tabindex="-1"`. Most ids are unchanged; ones with punctuation change, e.g. `## 1. Microphones` was `#1%2E-microphones` and is now `#1-microphones`, and `## So what should I use?` is `#so-what-should-i-use` (was `…%3F`). Check links to headings within your site, such as a hand-written table of contents.
+
+### Code blocks in `.md` are highlighted
+
+As in `.mdx` (see [Code highlighting](#code-highlighting)). Set `markdown: { highlight: false }` to turn highlighting off.
+
+### Strikethrough
+
+`~~text~~` renders `<del>` (was `<s>`). A single `~text~` is strikethrough too, as on GitHub, so a literal tilde that has another one later in the paragraph (`~£85 … ~£350`) needs escaping: `\~£85`.
+
+### No attribute syntax or implicit figures
+
+Two markdown-it extensions are gone:
+
+- **Attribute syntax** (`{.class}` after an element). Write the element as HTML instead: `---{.hr--bump}` → `<hr class="hr--bump" />`, and `![Alt](/a.png){.figure--left}` → `<figure class="figure--left"><img src="/a.png" alt="Alt" /></figure>`.
+- **Implicit figures.** An image on a line of its own was wrapped in `<figure>`, with its alt text moved into a `<figcaption>` (leaving `alt` empty). It's now a plain `<img>` in a `<p>`, with its alt text kept. Write a `<figure>` in HTML where you want one, or add a plugin that does it (see below).
+
+### Raw HTML
+
+Raw HTML in `.md` still works. It's parsed properly now, so some markup markdown-it got wrong comes out right: an indented HTML block is no longer wrapped in a `<p>`, and stray closing tags are dropped.
+
+### Adding plugins
+
+Add remark and rehype plugins with the `markdown` config key. They apply to `.md`, `.mdx` and `markdown()`, after the defaults:
+
+```json
+{
+    "markdown": {
+        "remarkPlugins": ["remark-smartypants"],
+        "rehypePlugins": [["rehype-external-links", { "target": "_blank" }]],
+        "highlight": false
+    }
+}
+```
+
+Name a package (installed in your site) or `[name, options]`. In `jsssg.config.js`/`.ts` you can also pass plugin functions _(lands in T12)_. Async plugins (such as Shiki) work in content, but not in `markdown()`, which runs while a template renders and reports an error if a plugin is async.
+
 ## Code highlighting
 
-Code blocks in MDX are still highlighted with highlight.js class names (`hljs-keyword`, `hljs-string`, …), so existing highlight.js themes keep working. v2 uses a newer highlight.js, which marks a few tokens differently. The one seen across the reference sites: in `export default (…)`, `default` is now marked as a function name (`hljs-title function_`) instead of a keyword, so it takes your theme's function colour.
+Code blocks in `.md` and MDX are still highlighted with highlight.js class names (`hljs-keyword`, `hljs-string`, …), so existing highlight.js themes keep working. v2 uses a newer highlight.js, which marks a few tokens differently. The one seen across the reference sites: in `export default (…)`, `default` is now marked as a function name (`hljs-title function_`) instead of a keyword, so it takes your theme's function colour.
 
 ## CLI flags
 

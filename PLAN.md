@@ -91,16 +91,17 @@ Open question from T5: string templates inject `${content}` bare, but JSX can on
 ### T9: Markdown/highlight parity adjudication — S
 Resolve §2.4: rehype-highlight output vs golden; `parseArgs` dash stripping; MDX footnote markup (remark-gfm vs MDX 1, found in T8); tabs in MDX code blocks (MDX 1 expanded them to spaces; MDX 3 keeps tabs, which browsers render 8 wide without `tab-size`; found in T11 on `so-long-and-thanks-for-all-the-sass`). Record freeze-or-fix in MIGRATION.md.
 - [x] Highlight, flags and tabs decisions recorded (SPEC §2.4, MIGRATION.md); golden diffs for code blocks accepted with a note
-- [ ] MDX footnote markup decided and implemented (split out by the maintainer to handle on its own)
+- [x] MDX footnote markup decided and implemented (split out by the maintainer; resolved by T9b: remark-gfm's markup everywhere)
 - Notes: highlight.js 11.11's only change on the reference sites is `default` in `export default (…)` → `hljs-title function_` (4 `docs` pages, accepted). Flags: strict `--flag`/`--flag=value`, unknown flags fail (built in T12). Tabs: kept, as `.md` always has; MIGRATION.md suggests `tab-size`. Footnotes: `.md` unchanged from v1; `.mdx` options are v1's MDX 1 markup, markdown-it-footnote's (same as `.md`), or remark-gfm's as-is. The blog's sidenotes CSS targets v1's classes in 6 `.mdx` posts.
 
 ### T9b: One Markdown pipeline for `.md` and `.mdx` — M
 Per SPEC §2.6 (added in T9 after footnotes exposed the two-engine split): replace markdown-it with the shared remark/rehype pipeline; compile MDX asynchronously before import so async plugins work; `markdown()` uses the same pipeline. Remove markdown-it and its plugins.
-- [ ] `.md` and `.mdx` render the same Markdown to identical HTML (unit tests: footnotes, headings, code, tables, deflists, raw HTML)
-- [ ] Golden: `.md` page diffs in `docs`/`example` accepted with notes (heading ids, highlighting)
-- [ ] An async rehype plugin works in content; `markdown()` reports a clear error for one
-- [ ] `markdown()` in a template renders with the site's pipeline during a build (site plugins apply), and with the defaults outside one
-- [ ] MIGRATION.md: the §2.6 output changes with before/after and how to fix each (the blog's specific spots are listed in T15)
+- [x] `.md` and `.mdx` render the same Markdown to the same HTML (tests: footnotes, headings, code, tables, deflists, strikethrough, raw HTML)
+- [x] Golden: `.md` page diffs in `docs`/`example` accepted with notes (heading ids, highlighting)
+- [x] An async rehype plugin works in content; `markdown()` reports a clear error for one
+- [x] `markdown()` in a template renders with the site's pipeline during a build (site plugins apply), and with the defaults outside one
+- [x] MIGRATION.md: the §2.6 output changes with before/after and how to fix each (the blog's specific spots are listed in T15)
+- Notes: `markdown` config is built here (package names resolved with `importFromSite()`, `[name, options]`, `highlight: false`), so it already works from `config.json`; T12 adds plugin functions via JS/TS config. MDX is compiled with async `compile()` just before import and the sync module hook picks the result up (falling back to `compileSync`). Byte-level: the two serializers differ only in whitespace between table tags and how boolean data attributes are written (`=""`/`="true"`); rehype-stringify uses named entities (`&lt;`) to match Preact. Golden: `docs` needed no new acceptances; `example/first-post` re-accepted (implicit figure gone). markdown-it and its 5 plugins removed.
 - Spike (T9): 81 `.md` files across the three sites rendered through remark/rehype vs markdown-it. Changes, by file count: heading ids 50, footnotes 18, highlighting 13, Nunjucks leftovers 7 (T15), implicit figures 6, attribute syntax 5, single `~` 3, `<s>`→`<del>` 3; the rest serializer noise or markdown-it HTML bugs fixed.
 
 ### T10: Outputs — RSS, sitemap, search — M
@@ -120,7 +121,7 @@ Per SPEC §2.5: copy the public dir; compile entry stylesheets (`_` files skippe
 Config resolution order (`.ts` → `.js` → `.json` → `config.json` with deprecation + ignored-files warning), deep merge, all CLI flags, working `--clean`, per-page error collection, non-zero exit, "Site generated" only when everything is on disk.
 - [ ] Unit tests: resolution order, merge
 - [ ] `cssTarget` and `transformStyles` (JS/TS config only) per SPEC §2.5; a `transformStyles` test using a real PostCSS plugin as a devDependency
-- [ ] `markdown.remarkPlugins`/`rehypePlugins`/`highlight` per SPEC §2.6, including package-name entries resolved from the site; a test with a real plugin as a devDependency
+- [ ] `markdown.remarkPlugins`/`rehypePlugins`/`highlight` per SPEC §2.6: built in T9b (package names, options, `highlight`, tested with plugin packages in the site's `node_modules`); left for T12 is plugin functions from `jsssg.config.js`/`.ts`
 - [ ] A deliberately broken page → all failures reported, exit code ≠ 0, no "Site generated"
 
 ### Checkpoint 2

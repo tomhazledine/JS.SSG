@@ -56,7 +56,7 @@ describe("build", () => {
         expect(outcome).toEqual({ ok: true, result: expect.objectContaining({ pages: 4, copied: 1, warnings: [] }) });
 
         expect(read("posts/first/index.html")).toBe(
-            '<!DOCTYPE html><html><head><title>Article: First</title></head><body><article><h1 id="hello" tabindex="-1">Hello</h1>\n<p>Text</p>\n</article></body></html>'
+            '<!DOCTYPE html><html><head><title>Article: First</title></head><body><article><h1 id="hello">Hello</h1>\n<p>Text</p></article></body></html>'
         );
         expect(read("bare/index.html")).toContain("<title>Bare</title>");
         expect(read("index.html")).toBe(
@@ -72,7 +72,7 @@ describe("build", () => {
         });
         expect(outcome.ok).toBe(true);
         expect(read("page/index.html")).toBe(
-            '<!DOCTYPE html><html lang="en"><body><h1>The default fallback template</h1><p>Body</p>\n</body></html>'
+            '<!DOCTYPE html><html lang="en"><body><h1>The default fallback template</h1><p>Body</p></body></html>'
         );
     });
 

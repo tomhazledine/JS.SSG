@@ -1,11 +1,10 @@
-import { compileSync } from "@mdx-js/mdx";
+import { readFile } from "node:fs/promises";
+
+import { compile, compileSync, type CompileOptions } from "@mdx-js/mdx";
 import type { Program } from "estree";
-import rehypeHighlight from "rehype-highlight";
-import rehypeSlug from "rehype-slug";
-import { defListHastHandlers, remarkDefinitionList } from "remark-definition-list";
-import remarkGfm from "remark-gfm";
 
 import { locateFrontmatter } from "../content/frontmatter.ts";
+import { activePipeline, type MarkdownPipeline } from "../render/markdown.ts";
 
 /**
  * Blanks out frontmatter, keeping its line count so compile errors and
@@ -114,30 +113,57 @@ const recmaPageSiteScope = () => (tree: Program) => {
     }
 };
 
-export const compileMdx = (source: string, filePath: string): string => {
+const mdxOptions = (pipeline: MarkdownPipeline): CompileOptions => ({
+    jsxImportSource: "preact",
+    remarkPlugins: pipeline.remarkPlugins,
+    remarkRehypeOptions: pipeline.remarkRehypeOptions,
+    rehypePlugins: pipeline.rehypePlugins,
+    recmaPlugins: [recmaPageSiteScope]
+});
+
+const prepare = (source: string, filePath: string) => ({
+    value: convertHtmlComments(blankFrontmatter(source, filePath)),
+    path: filePath
+});
+
+/** MDX reports positions on the error object, not in its message. */
+const withPosition = (error: unknown, filePath: string): unknown => {
+    const { line, column, reason } = error as { line?: number; column?: number; reason?: string };
+    if (!line) return error;
+    return new Error(`${filePath}:${line}:${column ?? 1}: ${reason ?? (error as Error).message}`, {
+        cause: error
+    });
+};
+
+/**
+ * Compiles synchronously, for MDX the module hook meets without a
+ * precompiled result. Async plugins can't run here.
+ */
+export const compileMdx = (source: string, filePath: string, pipeline = activePipeline()): string => {
     try {
-        return String(
-            compileSync(
-                {
-                    value: convertHtmlComments(blankFrontmatter(source, filePath)),
-                    path: filePath
-                },
-                {
-                    jsxImportSource: "preact",
-                    // MDX 1 included GFM (tables, footnotes, strikethrough); MDX 3 doesn't.
-                    remarkPlugins: [remarkGfm, remarkDefinitionList],
-                    remarkRehypeOptions: { handlers: defListHastHandlers },
-                    rehypePlugins: [rehypeSlug, rehypeHighlight],
-                    recmaPlugins: [recmaPageSiteScope]
-                }
-            )
-        );
+        return String(compileSync(prepare(source, filePath), mdxOptions(pipeline)));
     } catch (error) {
-        // MDX reports positions on the error object, not in its message.
-        const { line, column, reason } = error as { line?: number; column?: number; reason?: string };
-        if (!line) throw error;
-        throw new Error(`${filePath}:${line}:${column ?? 1}: ${reason ?? (error as Error).message}`, {
-            cause: error
-        });
+        throw withPosition(error, filePath);
     }
+};
+
+// Module hooks are synchronous, so content is compiled ahead of import
+// (where async plugins can run) and the hook picks the result up.
+const precompiled = new Map<string, string>();
+
+/** Compiles an MDX file for its next import. */
+export const precompileMdx = async (filePath: string, pipeline: MarkdownPipeline): Promise<void> => {
+    const source = await readFile(filePath, "utf8");
+    try {
+        precompiled.set(filePath, String(await compile(prepare(source, filePath), mdxOptions(pipeline))));
+    } catch (error) {
+        throw withPosition(error, filePath);
+    }
+};
+
+/** The precompiled module for `filePath`, if any (each result is used once). */
+export const takePrecompiledMdx = (filePath: string): string | undefined => {
+    const compiled = precompiled.get(filePath);
+    precompiled.delete(filePath);
+    return compiled;
 };

@@ -46,8 +46,8 @@
                 "sha256": "af795d51ef7b43279dbbe67602aae88baa8b0bc86e0a37f0808b70b2f020123d"
             },
             "first-post/index.html": {
-                "reason": "Post.js string template ported to JSX (T7): page body sits in a <div dangerouslySetInnerHTML> instead of being injected bare",
-                "sha256": "548e018ebb146e3208a63c8fd0b489eb3f9eb427550476138199e5560e10ac7e"
+                "reason": "Post.js string template ported to JSX (T7): page body sits in a <div dangerouslySetInnerHTML> instead of being injected bare. One Markdown pipeline (T9b, SPEC §2.6): no implicit figures, so the standalone image stays an <img> in a <p> and keeps its alt text (v1 moved it to a <figcaption>)",
+                "sha256": "b207b034b8d6d83bc8848c5a0e3853e8dacaf025692e0511e8b97250aa7b542c"
             }
         }
     }
