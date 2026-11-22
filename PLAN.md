@@ -14,7 +14,7 @@ Implementation plan for [SPEC.md](./SPEC.md). Goal ordering: **get the maintaine
 
 ## Branch rules (while `v2` is mid-rewrite)
 
-`docs:build` and `example:build` were broken on `v2` from T3a until T7; both build again from T7 (dev mode with `--serve`/`--watch` arrives in T13). Nothing automated builds this branch, and these rules still apply:
+`docs:build` and `example:build` were broken on `v2` from T3a until T7; both build again from T7, and `docs:dev`/`example:dev` (`--serve --watch`) work again from T13. Nothing automated builds this branch, and these rules still apply:
 
 1. **v1 fixes go on `main`.** A v1 patch for tomhazledine.com branches off `main` and publishes `0.1.x` from there; `v2` never produces a v1 release.
 2. **`v2` doesn't merge into `main` before Checkpoint 2** (both reference sites build and pass golden).
@@ -119,8 +119,9 @@ Config resolution order (`.ts` → `.js` → `.json` → `config.json` with depr
 
 ### T13: Watch + serve — S
 Zero-dep `node:http` static server (index.html resolution, content types), watcher over content/templates/styles/public, debounced + serialized rebuilds, cache-busted template reloads.
-- [ ] Editing a template, a content file, a stylesheet, and a public file each trigger exactly one rebuild with fresh output
-- [ ] Rapid saves never overlap builds
+- [x] Editing a template, a content file, a stylesheet, and a public file each trigger exactly one rebuild with fresh output
+- [x] Rapid saves never overlap builds
+- Notes: `node:fs` `watch({ recursive: true })` (no watcher dependency) over content/templates/public/styles; events under the output dir are dropped so a build can't retrigger itself. Rebuilds debounce at 100ms and serialize: a save mid-build queues exactly one follow-up (unit-tested with fake timers; `tests/integration/dev.test.ts` drives the real CLI and counts rebuilds per edit). Each rebuild bumps the loader generation, so nested template edits take effect. A failed build in dev mode is reported and the process keeps watching. The server resolves directories to `index.html`, redirects `/dir` → `/dir/`, serves a site's `404.html` if present, sends `Cache-Control: no-store`, and rejects paths that escape the output dir. `--port=0` picks a free port; a taken port moves up to the next free one (up to 20 tries, with a notice), and the server listens before the first build so the default `data.url` matches. Stopping: Ctrl-C (including the extra SIGINT pnpm forwards), or `q`/Esc when stdin is a terminal and jsssg is the foreground job (raw mode, so Ctrl-C and Ctrl-Z are handled as keys; foreground checked with `ps` at start and on SIGCONT, so `&`/`bg` jobs never touch the terminal). All of these exit 0 with "Stopped". Not handled yet: `--images` runs with the first build only; `config.json` is read once at startup (edits need a restart, and T12 owns config); deleted content leaves stale output until `--clean` works (T12). `pnpm docs:dev`: first build 283ms, rebuilds ~110ms.
 
 ## Phase 4: Real-world rollout (the stability gate)
 

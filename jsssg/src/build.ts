@@ -23,6 +23,8 @@ export type BuildOptions = {
     generation?: number;
     /** Also process the images dir (v1's `--images`). */
     images?: boolean;
+    /** Dev server port; the default `data.url` points at it. */
+    port?: number;
 };
 
 export type BuildResult = {
@@ -52,22 +54,27 @@ type Context = {
 
 const MARKDOWN_EXTENSIONS = new Set([".md", ".mdx"]);
 
-const createContext = async ({ root, config, generation = 0 }: BuildOptions): Promise<Context> => {
-    const resolved = resolveConfig(config);
+export type SitePaths = Context["paths"];
+
+/** Absolute site dirs for a resolved config. */
+export const resolveSitePaths = (root: string, config: Config): SitePaths => ({
+    in: path.resolve(root, config.in),
+    out: path.resolve(root, config.out),
+    templates: path.resolve(root, config.templates),
+    public: path.resolve(root, config.public),
+    images: path.resolve(root, config.images),
+    styles: config.styles ? path.resolve(root, config.styles) : null
+});
+
+const createContext = async ({ root, config, generation = 0, port }: BuildOptions): Promise<Context> => {
+    const resolved = resolveConfig(config, port);
     // The real path, so paths in messages match the URLs the loader reports.
     const absoluteRoot = await realpath(path.resolve(root));
     return {
         root: absoluteRoot,
         config: resolved,
         generation,
-        paths: {
-            in: path.resolve(absoluteRoot, resolved.in),
-            out: path.resolve(absoluteRoot, resolved.out),
-            templates: path.resolve(absoluteRoot, resolved.templates),
-            public: path.resolve(absoluteRoot, resolved.public),
-            images: path.resolve(absoluteRoot, resolved.images),
-            styles: resolved.styles ? path.resolve(absoluteRoot, resolved.styles) : null
-        }
+        paths: resolveSitePaths(absoluteRoot, resolved)
     };
 };
 
