@@ -90,7 +90,9 @@ Open question from T5: string templates inject `${content}` bare, but JSX can on
 
 ### T9: Markdown/highlight parity adjudication — S
 Resolve §2.4: rehype-highlight output vs golden; `parseArgs` dash stripping; MDX footnote markup (remark-gfm vs MDX 1, found in T8); tabs in MDX code blocks (MDX 1 expanded them to spaces; MDX 3 keeps tabs, which browsers render 8 wide without `tab-size`; found in T11 on `so-long-and-thanks-for-all-the-sass`). Record freeze-or-fix in MIGRATION.md.
-- [ ] Both decisions recorded; golden diffs for code blocks either zero or accepted with a note
+- [x] Highlight, flags and tabs decisions recorded (SPEC §2.4, MIGRATION.md); golden diffs for code blocks accepted with a note
+- [ ] MDX footnote markup decided and implemented (split out by the maintainer to handle on its own)
+- Notes: highlight.js 11.11's only change on the reference sites is `default` in `export default (…)` → `hljs-title function_` (4 `docs` pages, accepted). Flags: strict `--flag`/`--flag=value`, unknown flags fail (built in T12). Tabs: kept, as `.md` always has; MIGRATION.md suggests `tab-size`. Footnotes: `.md` unchanged from v1; `.mdx` options are v1's MDX 1 markup, markdown-it-footnote's (same as `.md`), or remark-gfm's as-is. The blog's sidenotes CSS targets v1's classes in 6 `.mdx` posts.
 
 ### T10: Outputs — RSS, sitemap, search — M
 Reuse the single render; RSS absolute-URL + SVG-strip transforms, Atom via native `Date`; `hideFromSearch`; ≤240-char sentence chunks; never `null` entries. `RSS`/`Sitemap` overridable built-ins.

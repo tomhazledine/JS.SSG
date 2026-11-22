@@ -3,11 +3,7 @@
         "pending": {
             "feed.xml": "T10 (RSS)",
             "sitemap.xml": "T10 (sitemap)",
-            "search-data.json": "T10 (search index)",
-            "example-master-layout/index.html": "T9 (highlight.js grammar)",
-            "example-menu/index.html": "T9 (highlight.js grammar)",
-            "feature-js-templates/index.html": "T9 (highlight.js grammar)",
-            "feature-jsx-templates/index.html": "T9 (highlight.js grammar)"
+            "search-data.json": "T10 (search index)"
         },
         "accepted": {
             "index.html": {
@@ -19,6 +15,22 @@
             "app.css": {
                 "reason": "esbuild replaces cssnano + autoprefixer (SPEC §2.5): restructured/minified output and dropped obsolete prefixes; visually identical in the dev server (signed off in T13)",
                 "sha256": "537308fc8bc7dbded4364103d987c6ba80a6177080ac41cc8c06a9dc6e9d8605"
+            },
+            "example-master-layout/index.html": {
+                "reason": "highlight.js 11.11 (via rehype-highlight 7) marks 'default' in 'export default (…)' as hljs-title function_ instead of hljs-keyword; accepted in T9 (SPEC §2.4)",
+                "sha256": "4fffbb86128e35f9addad3f0cc7db2a29fa23ea9780484aca6dcf470f0440548"
+            },
+            "example-menu/index.html": {
+                "reason": "highlight.js 11.11 (via rehype-highlight 7) marks 'default' in 'export default (…)' as hljs-title function_ instead of hljs-keyword; accepted in T9 (SPEC §2.4)",
+                "sha256": "6b4fdee5ae73f2c157afc4f380ee6d5f237fea6703ac81920e15fc6810f8ab4f"
+            },
+            "feature-js-templates/index.html": {
+                "reason": "highlight.js 11.11 (via rehype-highlight 7) marks 'default' in 'export default (…)' as hljs-title function_ instead of hljs-keyword; accepted in T9 (SPEC §2.4)",
+                "sha256": "0aeb5beee5847375a6bf09a1fada6349b9c42e6b0757608edf2b50bac5dd823a"
+            },
+            "feature-jsx-templates/index.html": {
+                "reason": "highlight.js 11.11 (via rehype-highlight 7) marks 'default' in 'export default (…)' as hljs-title function_ instead of hljs-keyword; accepted in T9 (SPEC §2.4)",
+                "sha256": "ba2b9b2f4b198b4f190c82711fcb89bb9f897a44720bc1dee3640b241a43b67b"
             }
         }
     },

@@ -134,6 +134,16 @@ Tables, footnotes and `~~strikethrough~~` keep working in MDX (v1's MDX 1 had th
 
 `<!-- … -->` is invalid MDX 3, but v2 converts comments for you, and as in v1 they don't appear in the output. No change needed.
 
+### Tabs in code blocks are kept
+
+MDX 1 replaced each tab in a fenced code block with 4 spaces. MDX 3 keeps tabs as written, as `.md` pages always have. Browsers show a tab 8 characters wide unless told otherwise, so if your code samples use tabs, set the width you want:
+
+```css
+pre {
+    tab-size: 4;
+}
+```
+
 ### Other MDX 3 syntax
 
 Unclosed HTML tags (`<br>` → `<br />`), autolinks (`<https://…>` → `[…](https://…)`) and bare `<` in prose (`\<`) are errors in MDX 3. Build errors give the file, line and column.
@@ -173,6 +183,20 @@ Unchanged: originals plus `name-600.jpg`-style copies for each width, now config
 
 `config.json` keeps working. v2 also reads `jsssg.config.ts`, `jsssg.config.js` and `jsssg.config.json`, and suggests renaming `config.json`, which makes Netlify mistake your site for a Hugo project.
 
-## Code highlighting _(pending: T9)_
+## Code highlighting
 
-## Dev server and watch mode _(pending: T13)_
+Code blocks in MDX are still highlighted with highlight.js class names (`hljs-keyword`, `hljs-string`, …), so existing highlight.js themes keep working. v2 uses a newer highlight.js, which marks a few tokens differently. The one seen across the reference sites: in `export default (…)`, `default` is now marked as a function name (`hljs-title function_`) instead of a keyword, so it takes your theme's function colour.
+
+## CLI flags
+
+The flags are unchanged (`--serve`, `--watch`, `--port=N`, `--verbose`, `--clean`, `--images`), but v2 reads them strictly. v1 removed every dash from each argument, so `-serve`, `--se-rve` and a bare `serve` all meant `--serve`, and a misspelt flag was silently ignored. v2 accepts only `--flag` and `--flag=value`, and an unknown flag stops with the list of valid ones. If your scripts use the documented `--flag` form, nothing changes. _(Lands in T12.)_
+
+## Dev server and watch mode
+
+`--serve` and `--watch` work as before, with a few improvements:
+
+- **Templates and public files are watched too** (v1 watched only content and stylesheets), and edits to a template, including one imported by another template, take effect without restarting.
+- **A port that's in use isn't fatal.** The server moves to the next free port and says so.
+- **A failed rebuild doesn't stop the server.** Errors are printed, and the next save rebuilds.
+- **Stopping:** Ctrl-C, or `q`/Esc in the terminal. Either exits cleanly, so `pnpm` doesn't report a failed command.
+- **No dependencies.** v1's `node-static` and `node-watch` are gone. Directory URLs serve `index.html`, and a site's own `404.html` is used for missing pages.

@@ -87,10 +87,11 @@ Existing sites' content directories, config values, and build output must keep w
 
 Each must be resolved with an explicit freeze-or-fix decision recorded in the migration guide:
 
-- rehype-highlight major-version bump may change emitted class names/markup — diff against golden masters and decide.
-- `parseArgs` strips all dashes from flag names (`--fo-o` → `foo`) — keep or formalize.
+- ~~rehype-highlight major-version bump~~ — resolved in T9: **accepted**. The only difference from v1 is highlight.js 11.11 marking `default` in `export default (…)` as `hljs-title function_` instead of `hljs-keyword` (an upstream grammar quirk; class names are otherwise unchanged).
+- ~~`parseArgs` strips all dashes from flag names~~ — resolved in T9: **formalized**. Only `--flag` and `--flag=value` are accepted (`node:util` `parseArgs`, strict); an unknown flag or positional argument fails with the list of valid flags. Built in T12.
 - ~~Braces in MDX prose~~ — resolved in T6 as §2.3.11.
 - **MDX footnote markup** (found in T8). MDX 1 emitted `<sup id="fnref-1"><a class="footnote-ref" href="#fn-1">` and `<div class="footnotes"><hr><ol>`; remark-gfm emits `data-footnote-ref`, `user-content-` ids, and a `<section data-footnotes>` with an `sr-only` "Footnotes" heading (visible on sites without that CSS class). `.md` pages use markdown-it-footnote's markup, which differs from both. Accept the new markup or reshape it to v1's.
+- ~~Tabs in MDX code blocks~~ (found in T11) — resolved in T9: **accepted**. MDX 1 expanded tabs to 4 spaces; MDX 3 keeps them, as `.md` code blocks always have. Sites set `tab-size` in CSS if they want them narrower than the browser's default 8.
 
 ### 2.5 Stylesheets (redesigned before T11, signed off by the maintainer 2026-10-26)
 
