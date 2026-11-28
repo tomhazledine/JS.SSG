@@ -152,10 +152,11 @@ Per SPEC §2.5: copy the public dir; compile entry stylesheets (`_` files skippe
 
 Config resolution order (`jsssg.config.ts` → `jsssg.config.js` → `config.json` with deprecation + ignored-files warning; no `jsssg.config.json`, SPEC §2.1 amended 2026-11-28), deep merge, all CLI flags, working `--clean`, per-page error collection, non-zero exit, "Site generated" only when everything is on disk.
 
-- [ ] Unit tests: resolution order, merge
-- [ ] `cssTarget` and `transformStyles` (JS/TS config only) per SPEC §2.5; a `transformStyles` test using a real PostCSS plugin as a devDependency
-- [ ] `markdown.remarkPlugins`/`rehypePlugins`/`highlight` per SPEC §2.6: built in T9b (package names, options, `highlight`, tested with plugin packages in the site's `node_modules`); left for T12 is plugin functions from `jsssg.config.js`/`.ts`
-- [ ] A deliberately broken page → all failures reported, exit code ≠ 0, no "Site generated"
+- [x] Unit tests: resolution order, merge
+- [x] `cssTarget` and `transformStyles` (JS/TS config only) per SPEC §2.5; a `transformStyles` test using a real PostCSS plugin as a devDependency
+- [x] `markdown.remarkPlugins`/`rehypePlugins`/`highlight` per SPEC §2.6: built in T9b (package names, options, `highlight`, tested with plugin packages in the site's `node_modules`); left for T12 is plugin functions from `jsssg.config.js`/`.ts`
+- [x] A deliberately broken page → all failures reported, exit code ≠ 0, no "Site generated"
+- Notes: flags via `node:util` `parseArgs` (strict): unknown flags, single-dash flags and positionals exit 2 with the usage text; a bad `--port` too. Added `--help` (the usage text already existed for errors). `--verbose` prints the config file used and per-build counts. `--clean` empties the output dir after rendering succeeds (so a failed build leaves it alone), keeps `images/` unless `--images`, and refuses when the output dir contains the site root or a source dir (e.g. `out: "."`); in watch mode it applies to every rebuild, which fixes stale output from deleted pages. JS/TS config loads through the module hook; its default export must be an object. `transformStyles` runs after Sass and before esbuild; tested with real PostCSS (devDependency) from a site's `jsssg.config.js`, alongside a Markdown plugin function. `tests/integration/cli.test.ts` drives `dist/cli.js` for flags, config files, failures and `--clean`. Every v1 module is now ported, so `jsssg/v1/` is deleted (CLAUDE.md's architecture notes rewritten for v2).
 
 ### Checkpoint 2
 

@@ -1,20 +1,47 @@
-import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { parseArgs } from "node:util";
 
 import { build, resolveSitePaths } from "./build.ts";
+import { loadConfigFile } from "./config-file.ts";
 import { DEFAULT_PORT, resolveConfig } from "./config.ts";
 import { listenForQuitKeys } from "./keys.ts";
 import { serve } from "./server/index.ts";
 import { version } from "./version.ts";
 import { createRebuilder, watchDirs } from "./watch/index.ts";
 
-// Minimal until T12 (config file resolution, flags, error reporting).
-const readConfig = async (): Promise<unknown> => {
+const USAGE = `Usage: jsssg [options]
+
+Builds the site in the current directory.
+
+Options:
+  --serve      Serve the built site locally (default port ${DEFAULT_PORT})
+  --watch      Rebuild when content, templates, styles or public files change
+  --port=N     Port for --serve; moves up if it's taken (0 picks any free port)
+  --clean      Empty the output dir before writing (keeps images/ unless --images)
+  --images     Also process the images dir
+  --verbose    Print more detail about each build
+  --version    Print the jsssg version
+  --help       Print this help`;
+
+const OPTIONS = {
+    serve: { type: "boolean" },
+    watch: { type: "boolean" },
+    port: { type: "string" },
+    clean: { type: "boolean" },
+    images: { type: "boolean" },
+    verbose: { type: "boolean" },
+    version: { type: "boolean" },
+    help: { type: "boolean" }
+} as const;
+
+class UsageError extends Error {}
+
+/** Strict: only `--flag` and `--flag=value`; anything else fails (SPEC §2.4). */
+const readFlags = (args: string[]) => {
     try {
-        return JSON.parse(await readFile("config.json", "utf8"));
+        return parseArgs({ args, options: OPTIONS, strict: true, allowPositionals: false }).values;
     } catch (error) {
-        if ((error as NodeJS.ErrnoException).code === "ENOENT") return {};
-        throw error;
+        throw new UsageError(`${(error as Error).message}\n\n${USAGE}`, { cause: error });
     }
 };
 
@@ -27,29 +54,36 @@ const printError = (error: unknown): void => {
     console.error(error instanceof Error ? error.message : error);
 };
 
-const parsePort = (args: string[]): number => {
-    const flag = args.findLast(arg => arg.startsWith("--port="));
-    if (!flag) return DEFAULT_PORT;
-    const port = Number(flag.slice("--port=".length));
-    if (!Number.isInteger(port) || port < 0 || port > 65535) {
-        throw new Error(`Invalid ${flag}: expected a port number between 0 and 65535`);
+const parsePort = (value: string | undefined): number => {
+    if (value === undefined) return DEFAULT_PORT;
+    const port = Number(value);
+    if (value.trim() === "" || !Number.isInteger(port) || port < 0 || port > 65535) {
+        throw new UsageError(`Invalid --port=${value}: expected a port number between 0 and 65535`);
     }
     return port;
 };
 
 const main = async (args: string[]): Promise<void> => {
-    if (args.includes("--version")) {
+    const flags = readFlags(args);
+    if (flags.help) {
+        console.log(USAGE);
+        return;
+    }
+    if (flags.version) {
         console.log(version);
         return;
     }
 
     const root = process.cwd();
-    const config = await readConfig();
-    const requestedPort = parsePort(args);
+    const requestedPort = parsePort(flags.port);
     let port = requestedPort;
-    const images = args.includes("--images");
-    const watching = args.includes("--watch");
-    const serving = args.includes("--serve");
+    const { images = false, clean = false, verbose = false, watch: watching, serve: serving } = flags;
+
+    // Read once: config edits need a restart.
+    const loaded = await loadConfigFile(root);
+    const { config } = loaded;
+    for (const warning of loaded.warnings) console.warn(`warning: ${warning}`);
+    if (verbose) console.log(`Config: ${loaded.file ?? "none (using defaults)"}`);
 
     const run = async (generation: number): Promise<boolean> => {
         const started = performance.now();
@@ -59,11 +93,22 @@ const main = async (args: string[]): Promise<void> => {
                 config,
                 generation,
                 port,
+                clean,
                 // Image processing is slow and its inputs rarely change, so
                 // it runs with the first build only.
                 images: images && generation === 0
             });
             for (const warning of result.warnings) console.warn(`warning: ${warning}`);
+            if (verbose) {
+                const count = (n: number, noun: string) => `${n} ${noun}${n === 1 ? "" : "s"}`;
+                const counts = [
+                    count(result.pages, "page"),
+                    `${count(result.copied, "file")} copied`,
+                    count(result.stylesheets, "stylesheet"),
+                    ...(result.images === undefined ? [] : [count(result.images, "image")])
+                ];
+                console.log(counts.join(", "));
+            }
             const ms = Math.round(performance.now() - started);
             console.log(`Site generated at "${result.outDir}" in ${ms}ms`);
             return true;
@@ -151,5 +196,6 @@ try {
     await main(process.argv.slice(2));
 } catch (error) {
     printError(error);
-    process.exitCode = 1;
+    // 2 for a bad command line, as most CLIs do; 1 for everything else.
+    process.exitCode = error instanceof UsageError ? 2 : 1;
 }

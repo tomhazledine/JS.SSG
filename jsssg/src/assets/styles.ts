@@ -1,7 +1,9 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+
 import { build as esbuild, type Message, type Plugin } from "esbuild";
 
+import type { TransformStyles } from "../config.ts";
 import { listFiles } from "../content/scan.ts";
 import { importFromSite } from "../loader/index.ts";
 
@@ -96,15 +98,19 @@ export const compileStylesheet = async ({
     root,
     file,
     target,
+    transform,
     warnings
 }: {
     root: string;
     file: string;
     target: string[];
+    transform?: TransformStyles | undefined;
     warnings: string[];
 }): Promise<string> => {
     const isSass = path.extname(file) !== ".css";
-    const source = isSass ? await compileSass(root, file, warnings) : await readFile(file, "utf8");
+    const compiled = isSass ? await compileSass(root, file, warnings) : await readFile(file, "utf8");
+    const source = transform ? await transform(compiled, { file }) : compiled;
+    if (typeof source !== "string") throw new Error(`${file}: transformStyles must return CSS as a string`);
 
     try {
         const result = await esbuild({

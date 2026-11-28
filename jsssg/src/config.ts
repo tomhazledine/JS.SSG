@@ -1,5 +1,11 @@
 import type { MarkdownConfig } from "./render/markdown.ts";
 
+/**
+ * Receives each entry stylesheet's CSS after Sass (if any) and before
+ * esbuild, and returns CSS (SPEC §2.5). JS/TS config only.
+ */
+export type TransformStyles = (css: string, context: { file: string }) => string | Promise<string>;
+
 export type Config = {
     appName: string | false;
     in: string;
@@ -18,6 +24,7 @@ export type Config = {
     cssTarget: string[];
     /** Widths generated for jpg/png images by `--images`. */
     imageSizes: number[];
+    transformStyles?: TransformStyles;
     /** Markdown plugins and highlighting (SPEC §2.6). */
     markdown: MarkdownConfig;
     data: { url: string; [key: string]: unknown };

@@ -3,6 +3,7 @@ import path from "node:path";
 
 import { processImages } from "./assets/images.ts";
 import { compileStylesheet, findStyleEntries, styleOutputPath } from "./assets/styles.ts";
+import { cleanOutput } from "./clean.ts";
 import { resolveConfig, type Config } from "./config.ts";
 import { parseFrontmatter } from "./content/frontmatter.ts";
 import { buildPagePaths } from "./content/paths.ts";
@@ -35,6 +36,8 @@ export type BuildOptions = {
     generation?: number;
     /** Also process the images dir (v1's `--images`). */
     images?: boolean;
+    /** Empty the output dir before writing (keeps `images/` unless `images` is set). */
+    clean?: boolean;
     /** Dev server port; the default `data.url` points at it. */
     port?: number;
 };
@@ -220,11 +223,21 @@ const buildSiteFiles = async (ctx: Context, options: BuildOptions): Promise<Buil
                 root: ctx.root,
                 file: path.join(stylesDir!, entry),
                 target: ctx.config.cssTarget,
+                transform: ctx.config.transformStyles,
                 warnings
             })
         }))
     );
     if (compiled.errors.length) failWith(compiled.errors, "compiling stylesheets");
+
+    if (options.clean) {
+        const { out, ...sources } = ctx.paths;
+        await cleanOutput(out, {
+            protect: [ctx.root, ...Object.values(sources).filter((dir): dir is string => dir !== null)],
+            // Images are only regenerated with `--images`.
+            keep: options.images ? [] : ["images"]
+        });
+    }
 
     // Everything is rendered and compiled before anything is written, so a
     // failed build leaves the output untouched. Later steps win on collisions,

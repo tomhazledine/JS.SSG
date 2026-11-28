@@ -164,7 +164,7 @@ These v1 behaviours change deliberately. Most only affect edge cases:
 | A page outside a pagination sequence got the newest page as `prev` | Gets no links |
 | `pagination.all` paged through standalone pages | Pages through `posts` |
 | A tag used only on `excludeFromCollections` pages still appeared in `collections.keys`, with no pages | It doesn't appear |
-| `--clean` crashed | Works _(lands in T12)_ |
+| `--clean` crashed | Empties the output dir before writing (keeping `images/` unless `--images` is also given), only once the build has succeeded |
 
 ## Stylesheets
 
@@ -173,16 +173,29 @@ v1 ran every site's styles through Sass, autoprefixer and cssnano. v2 processes 
 - **Entry points haven't changed.** Non-`_` files in your `styles` folder become `{appName.}name.css`; `_` files are partials.
 - **Using `.scss`?** Add `sass` to your site's devDependencies (`pnpm add -D sass`). Without it, the build stops and tells you to.
 - **Plain `.css`**: local `@import`s are bundled, nesting and other modern syntax are lowered for older browsers, and the result is minified. Set `cssTarget` to change which browsers are targeted.
-- **PostCSS, Tailwind, etc.**: use `transformStyles` in `jsssg.config.js`/`.ts` to run your own processing on each entry stylesheet _(lands in T12)_, or set `styles: false` and have your own tool write into `public/`.
+- **PostCSS, Tailwind, etc.**: use `transformStyles` in `jsssg.config.js`/`.ts` to run your own processing on each entry stylesheet, or set `styles: false` and have your own tool write into `public/`.
 - **Expect different CSS bytes.** esbuild's minifier differs from cssnano (it keeps declaration order and doesn't merge rules), and it adds fewer vendor prefixes than autoprefixer did. Check the result visually.
 
 ## Images (`--images`)
 
 Unchanged: originals plus `name-600.jpg`-style copies for each width, now configurable with `imageSizes`. SVGs are optimised with svgo 4, which drops a few legacy attributes (`enable-background`, `version`) that svgo 3 kept.
 
-## Config _(pending: T12)_
+## Config
 
-`config.json` keeps working. v2 also reads `jsssg.config.ts` and `jsssg.config.js` (`export default { … }`), and suggests moving `config.json` to one of them: `config.json` makes Netlify mistake your site for a Hugo project.
+`config.json` keeps working, with a deprecation warning: Netlify mistakes a site with a `config.json` for a Hugo project. Move it to `jsssg.config.js` (or `jsssg.config.ts`), wrapping the same object in `export default`:
+
+```js
+// jsssg.config.js
+export default {
+    styles: "scss",
+    data: {
+        title: "My site",
+        url: "https://example.com/"
+    }
+};
+```
+
+The keys and defaults are unchanged. A JS/TS config can also hold functions: `transformStyles` (see [Stylesheets](#stylesheets)) and Markdown plugins (see [Adding plugins](#adding-plugins)). If a site has more than one config file, v2 uses the first of `jsssg.config.ts`, `jsssg.config.js`, `config.json`, and warns about the others. Config is read once when jsssg starts, so restart `--watch` after editing it.
 
 ## Markdown: one pipeline for `.md` and `.mdx`
 
@@ -259,7 +272,7 @@ Add remark and rehype plugins with the `markdown` config key. They apply to `.md
 }
 ```
 
-Name a package (installed in your site) or `[name, options]`. In `jsssg.config.js`/`.ts` you can also pass plugin functions _(lands in T12)_. Async plugins (such as Shiki) work in content, but not in `markdown()`, which runs while a template renders and reports an error if a plugin is async.
+Name a package (installed in your site) or `[name, options]`. In `jsssg.config.js`/`.ts` you can also pass plugin functions. Async plugins (such as Shiki) work in content, but not in `markdown()`, which runs while a template renders and reports an error if a plugin is async.
 
 ## Feed, sitemap and search
 
@@ -278,7 +291,7 @@ Code blocks in `.md` and MDX are still highlighted with highlight.js class names
 
 ## CLI flags
 
-The flags are unchanged (`--serve`, `--watch`, `--port=N`, `--verbose`, `--clean`, `--images`), but v2 reads them strictly. v1 removed every dash from each argument, so `-serve`, `--se-rve` and a bare `serve` all meant `--serve`, and a misspelt flag was silently ignored. v2 accepts only `--flag` and `--flag=value`, and an unknown flag stops with the list of valid ones. If your scripts use the documented `--flag` form, nothing changes. _(Lands in T12.)_
+The flags are unchanged (`--serve`, `--watch`, `--port=N`, `--verbose`, `--clean`, `--images`), but v2 reads them strictly. v1 removed every dash from each argument, so `-serve`, `--se-rve` and a bare `serve` all meant `--serve`, and a misspelt flag was silently ignored. v2 accepts only `--flag` and `--flag=value`, and an unknown flag stops with the list of valid ones. If your scripts use the documented `--flag` form, nothing changes. There's also a new `--help`.
 
 ## Dev server and watch mode
 

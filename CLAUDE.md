@@ -6,11 +6,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 JS.SSG (`jsssg`) — an opinionated static site generator published to npm. pnpm workspaces monorepo (`pnpm-workspace.yaml`):
 
-- `jsssg/` — the SSG itself. v2 TypeScript source in `jsssg/src/` (tsc → `dist/`); v1 source kept read-only in `jsssg/v1/` until each module is ported
+- `jsssg/` — the SSG itself. TypeScript source in `jsssg/src/` (tsc → `dist/`)
 - `docs/` — documentation site (jsssg.org), built *with* jsssg
 - `example/` — test/demo site, also built with jsssg
 
-**The `v2` branch is mid-rewrite** — see `SPEC.md` (the contract) and `PLAN.md` (task order and status). The architecture notes below describe **v1**; file names refer to `jsssg/v1/`. When a task ports a v1 module, delete that module in the same commit.
+**The `v2` branch is mid-rewrite** — see `SPEC.md` (the contract) and `PLAN.md` (task order and status). Every v1 module has been ported; v1 survives only in git history and as the golden fixtures. **Defaults over parity** (SPEC §2.1, PLAN principle 8): content must keep working, but output follows the tools' defaults; matching v1's output is never a reason on its own to keep a quirk.
 
 ## Commands
 
@@ -38,24 +38,18 @@ Formatting follows `.prettierrc` (4-space indent, no trailing commas, `arrowPare
 
 ## Architecture
 
-`jsssg` is a CLI (`jsssg/src/index.js` is the bin entry) bundled by esbuild into a single file with `esbuild` and `sharp` left external. The `.js` files in `src/` contain JSX — the build uses `--loader:.js=jsx`.
+`build(options)` in `src/build.ts` is the core API; `src/cli.ts` parses flags (`node:util` `parseArgs`, strict), loads the config file (`src/config-file.ts`: `jsssg.config.ts` → `.js` → deprecated `config.json`), and calls it. No module-level state: config and paths travel in a context object. The one exception is the active Markdown pipeline that `markdown()` reads (SPEC §2.6).
 
-### Entry point and module-level state
+### Build pipeline (`src/build.ts`)
 
-`index.js` parses CLI args and `config.json` (from the *consumer site's* cwd, merged over defaults in `config.js` via `mergeDeep`) and exports them as module-level `args` and `config`. Many modules import `{ args }` from `./index.js` — there is intentional circular-import/global state here; the config/args are effectively globals.
+1. Scan the content dir (`content/scan.ts`), skipping the ignore dir by path segment. `.md`/`.mdx` files get frontmatter (`content/frontmatter.ts`, fails loudly) and URLs/output paths (`content/paths.ts`); everything else is copied verbatim.
+2. Load templates (`render/templates.ts`): every `.jsx`/`.tsx` under the templates dir not starting with `_`, keyed by filename, default export. User files are real ESM, transpiled by the `node:module` hook in `loader/` (esbuild); watch rebuilds cache-bust with a generation query string.
+3. Build the `site` object and pagination (`site.ts`).
+4. Render each page once: `.md` through the unified pipeline (`render/markdown.ts`), `.mdx` compiled by `@mdx-js/mdx` with the same plugins (`loader/mdx.ts`, precompiled async before import), then the layout (`render/page.tsx`, Preact). Errors are collected per page; nothing is written unless everything succeeds.
+5. Feed, sitemap and search index from the single render (`outputs/`, SPEC §2.7); stylesheets via esbuild, with Sass from the site's own deps (`assets/styles.ts`); public files copied; `--images` via sharp/svgo (`assets/images.ts`); `--clean` empties the output dir first (`clean.ts`).
 
-CLI flags (parsed in `args.js`, dashes stripped): `--serve`, `--watch`, `--verbose`, `--clean`, `--images`, `--port=NNNN`.
-
-### Build pipeline (`build.js`)
-
-1. Recursively read the content dir (`config.in`, default `content`), skipping the ignore dir (default `drafts`).
-2. `process-file.js`: `.md`/`.mdx` files get frontmatter parsed (YAML, `frontmatter.js`) and output paths computed (`buildPagePaths` in `io.js`, honoring `permalink` frontmatter); every other file type is copied to the output verbatim.
-3. `templates.js` loads templates from the templates dir: plain `.js` templates are function components imported directly; `.jsx` templates are transpiled on the fly by esbuild to a temp `.js` file next to the source, imported, then deleted (`jsx.js`). `.jsx` templates are keyed by **filename**; vanilla `.js` templates by their default export's **function name** (non-function default exports are ignored).
-4. `parse-site-data.js` builds the `site` object passed to every template: `config.data` spread in, plus `allPages`, `pages` (frontmatter `excludeFromCollections: true`), `posts` (everything else), and `collections` grouped by the frontmatter keys in `config.collections` (default `["categories", "tags"]`), sorted by `date` frontmatter descending.
-5. `handle-markdown.js` renders each page: `.md` via markdown-it (`markdown.js`), `.mdx` via `@mdx-js/runtime` + `renderToStaticMarkup` with all JSX templates available as MDX components and `{ page, site }` in scope. The page template is chosen by frontmatter `layout` (falling back to a template named `Main`, then a built-in default in `src/defaults/`). Pagination comes from `pagination.js`.
-6. Optional post-steps driven by config: RSS (`rss.js`), sitemap (`sitemap.js`), search index JSON (`search.js`), public-file copy, and SCSS compilation via sass + postcss (`sass.js`, only files not starting with `_`).
-7. Image optimisation (`images.js`, sharp) runs only with the `--images` flag, separate from the main build.
+Dev loop: `server/` (zero-dep static server), `watch/` (`fs.watch` recursive, debounced serialized rebuilds), `keys.ts` (`q` to quit).
 
 ### Consumer site shape
 
-A site using jsssg is a directory with a `config.json` (see `example/config.json` for the minimal shape, `docs/config.json` for one using `styles`), a content dir of markdown/MDX, and a templates dir of JS/JSX components. Site-wide values live under `config.data` and surface on the `site` object in templates.
+A site using jsssg is a directory with a config file (`jsssg.config.ts`/`.js`, or the deprecated `config.json`; see `example/` for the minimal shape, `docs/` for one using `styles`), a content dir of Markdown/MDX, and a templates dir of JSX/TSX components. Site-wide values live under `config.data` and surface on the `site` object in templates.
