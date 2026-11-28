@@ -23,7 +23,8 @@ const mask = (text: string, masks: string[]) =>
 
 const isAccepted = (entry: Entry, file: string, expectedDir: string, actualDir: string) => {
     const actual = comparable(file, readFileSync(path.join(actualDir, file)));
-    if (entry.sha256) return sha256(actual) === entry.sha256;
+    // Masks on a pinned entry blank volatile values (e.g. the version) before hashing.
+    if (entry.sha256) return sha256(mask(actual, entry.masks ?? [])) === entry.sha256;
     const expected = comparable(file, readFileSync(path.join(expectedDir, file)));
     return mask(expected, entry.masks ?? []) === mask(actual, entry.masks ?? []);
 };

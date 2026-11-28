@@ -1,10 +1,6 @@
 {
     "docs": {
-        "pending": {
-            "feed.xml": "T10 (RSS)",
-            "sitemap.xml": "T10 (sitemap)",
-            "search-data.json": "T10 (search index)"
-        },
+        "pending": {},
         "accepted": {
             "index.html": {
                 "reason": "Meta renders the jsssg package version, which v2 changes (v1 bundle reported 0.1.14)",
@@ -31,15 +27,29 @@
             "feature-jsx-templates/index.html": {
                 "reason": "highlight.js 11.11 (via rehype-highlight 7) marks 'default' in 'export default (…)' as hljs-title function_ instead of hljs-keyword; accepted in T9 (SPEC §2.4)",
                 "sha256": "ba2b9b2f4b198b4f190c82711fcb89bb9f897a44720bc1dee3640b241a43b67b"
+            },
+            "feed.xml": {
+                "reason": "Feed rebuilt per SPEC §2.7 (T10): valid XML (no <!DOCTYPE html>), no doubled slash in the feed id, empty subtitle/author omitted, entry content from v2's single render with absolute href/src and SVG removed. Same entries as v1, same order; the version is masked",
+                "masks": [
+                    "version=\"[^\"]*\"|meta__value&quot;&gt;[0-9][^&]*"
+                ],
+                "sha256": "0936c2c621afce55a34a18c3b6e4b881e5356cf22fc95d4536dca0062f2364c1"
+            },
+            "sitemap.xml": {
+                "reason": "Sitemap rebuilt per SPEC §2.7 (T10): valid XML, no doubled slashes, no build-date lastmod for undated pages; same pages as v1",
+                "sha256": "2f4a7712c98518c33016c1f736291d9257ba49728716a88302f66bf1ef01d6f1"
+            },
+            "search-data.json": {
+                "reason": "Search index per SPEC §2.7 (T10): same entries and shape; content is the render's text with breaks between block elements, so words no longer run together across tags; the version is masked",
+                "masks": [
+                    "Version: [0-9][^\"]*"
+                ],
+                "sha256": "057b2ad283a2d70c3a9c57676d8943c7ec23423638a63f414fa606272a387c19"
             }
         }
     },
     "example": {
-        "pending": {
-            "feed.xml": "T10 (RSS)",
-            "sitemap.xml": "T10 (sitemap)",
-            "search-data.json": "T10 (search index)"
-        },
+        "pending": {},
         "accepted": {
             "index.html": {
                 "reason": "Home.js string template ported to JSX (T7): page body sits in a <div dangerouslySetInnerHTML> instead of being injected bare",
@@ -48,6 +58,21 @@
             "first-post/index.html": {
                 "reason": "Post.js string template ported to JSX (T7): page body sits in a <div dangerouslySetInnerHTML> instead of being injected bare. One Markdown pipeline (T9b, SPEC §2.6): no implicit figures, so the standalone image stays an <img> in a <p> and keeps its alt text (v1 moved it to a <figcaption>)",
                 "sha256": "b207b034b8d6d83bc8848c5a0e3853e8dacaf025692e0511e8b97250aa7b542c"
+            },
+            "feed.xml": {
+                "reason": "Feed rebuilt per SPEC §2.7 (T10): valid XML (no <!DOCTYPE html>), no doubled slash in the feed id, empty subtitle/author omitted, entry content from v2's single render with absolute href/src and SVG removed. Same entries as v1, same order; the version is masked",
+                "masks": [
+                    "version=\"[^\"]*\""
+                ],
+                "sha256": "b990524b87e05bf1ebc198478ee09cb08cae43f0d00d808a809db8cb21f52729"
+            },
+            "sitemap.xml": {
+                "reason": "Sitemap rebuilt per SPEC §2.7 (T10): valid XML, no doubled slashes, no build-date lastmod for undated pages; also lists the homepage, which v1 skipped as excludeFromCollections",
+                "sha256": "8114db124041550c79210173f0ad1ddf763139e425d08a0d817b77af3a56e1d5"
+            },
+            "search-data.json": {
+                "reason": "Search index per SPEC §2.7 (T10): same entries and shape; content is the render's text with breaks between block elements, so words no longer run together across tags",
+                "sha256": "2567bc90befa2a2a80a260b3e12dffbe7b6d3d714feed7fe475f9ae72a9f962c"
             }
         }
     }

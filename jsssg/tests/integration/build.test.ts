@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
+import { XMLValidator } from "fast-xml-parser";
 import { describe, expect, it } from "vitest";
 
 import { buildScript } from "../support/build-script.ts";
@@ -142,5 +143,52 @@ describe("build", () => {
         const outcome = runNodeScript(root, buildScript(root, config)) as Outcome;
         expect(outcome.ok && outcome.result.pages).toBe(1);
         expect(readFileSync(path.join(root, "dist/a/index.html"), "utf8")).toBe("<!DOCTYPE html><p>A</p>");
+    });
+
+    it("writes a feed, sitemap and search index from each page's body", async () => {
+        const { outcome, read } = await build(
+            {
+                ...SITE,
+                "content/posts/first.md":
+                    "---\ntitle: First\ndate: 2022-10-01\nlayout: Main\n---\n\n# Hello\n\n![pic](/images/pic.png)\n\n[Home](/)",
+                "templates/layouts/Main.jsx": `
+                    export default ({ content }) => (
+                        <html><body><nav>Site nav</nav><main dangerouslySetInnerHTML={{ __html: content }} /></body></html>
+                    );
+                `
+            },
+            { data: { url: "https://site.com", title: "Site" } }
+        );
+        expect(outcome.ok).toBe(true);
+
+        const feed = read("feed.xml");
+        expect(XMLValidator.validate(feed)).toBe(true);
+        expect([...feed.matchAll(/<entry><title>([^<]*)/g)].map(m => m[1])).toEqual(["Bare", "First"]);
+        // The page body only, not the layout around it, with absolute URLs.
+        expect(feed).not.toContain("Site nav");
+        expect(feed).toContain("src=&quot;https://site.com/images/pic.png&quot;");
+        expect(feed).toContain("href=&quot;https://site.com/&quot;");
+
+        const sitemap = read("sitemap.xml");
+        expect(XMLValidator.validate(sitemap)).toBe(true);
+        expect([...sitemap.matchAll(/<loc>([^<]*)/g)].map(m => m[1])).toEqual([
+            "https://site.com/",
+            "https://site.com/bare/",
+            "https://site.com/posts/first/",
+            "https://site.com/posts/my-drafts-post/"
+        ]);
+
+        const search = JSON.parse(read("search-data.json"));
+        expect(search.find((entry: { url: string }) => entry.url === "/posts/first/")).toEqual({
+            title: "First",
+            url: "/posts/first/",
+            content: ["Hello", "Home"]
+        });
+    });
+
+    it("skips each output when its config flag is false", async () => {
+        const { outcome, exists } = await build(SITE, { rss: false, sitemap: false, search: false });
+        expect(outcome.ok).toBe(true);
+        for (const file of ["feed.xml", "sitemap.xml", "search-data.json"]) expect(exists(file)).toBe(false);
     });
 });

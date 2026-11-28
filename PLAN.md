@@ -131,11 +131,12 @@ Per SPEC §2.6 (added in T9 after footnotes exposed the two-engine split): repla
 
 Per SPEC §2.7 (redesigned 2026-11-28; the original criterion, "structurally equal to golden", would have reproduced v1's invalid XML): feed and sitemap as plain functions producing escaped XML, no `RSS`/`Sitemap` templates; reuse the single render; `search-data.json` keeps its shape with text extracted properly. Also SPEC §2.3.13 (excluded pages don't create collection groups). Delete `v1/rss.js`, `v1/sitemap.js`, `v1/search.js`, `v1/defaults/`.
 
-- [ ] `feed.xml` and `sitemap.xml` parse as XML; URLs never double their slash; feed `href`/`src` are absolute and `<svg>` is stripped; empty `subtitle`/`author` are omitted
-- [ ] Sitemap: every page except `404.html` and `sitemap: false` pages; `lastmod` only for dated pages (output is the same on every build)
-- [ ] Search: same shape as v1 (`searchFields` + `url` + `content` sentences ≤240 chars), `hideFromSearch` respected, never `null` entries, words separated across block elements (unit tests for text extraction and chunking)
-- [ ] Golden diffs for the three files reviewed and accepted with notes (expected: entry sets match v1 apart from the sitemap's added pages; markup differs as §2.7 says)
-- [ ] MIGRATION.md: feed/sitemap/search changes, `sitemap: false`, RSS/Sitemap template overrides removed
+- [x] `feed.xml` and `sitemap.xml` parse as XML; URLs never double their slash; feed `href`/`src` are absolute and `<svg>` is stripped; empty `subtitle`/`author` are omitted
+- [x] Sitemap: every page except `404.html` and `sitemap: false` pages; `lastmod` only for dated pages (output is the same on every build)
+- [x] Search: same shape as v1 (`searchFields` + `url` + `content` sentences ≤240 chars), `hideFromSearch` respected, never `null` entries, words separated across block elements (unit tests for text extraction and chunking)
+- [x] Golden diffs for the three files reviewed and accepted with notes (expected: entry sets match v1 apart from the sitemap's added pages; markup differs as §2.7 says)
+- [x] MIGRATION.md: feed/sitemap/search changes, `sitemap: false`, RSS/Sitemap template overrides removed
+- Notes: `src/outputs/`: each page body is parsed once into a hast tree (`hast-util-from-html`), shared by the feed (`href`/`src` absolutized, `<svg>` dropped, `hast-util-to-html`) and search (`hast-util-to-text`, which breaks between block elements like `innerText`); new deps per SPEC §3. Feed/sitemap are escaped strings; tests validate them with `fast-xml-parser` (devDependency). Golden vs v1: same feed entries in the same order, same search entries, same sitemap pages apart from `example`'s homepage (now listed). Pinned acceptances can now also carry masks (`accept.mjs --pin`), applied before hashing, for the jsssg version in the `docs` feed and search index. §2.3.13 (no empty collection groups) done. `v1/rss.js`, `v1/sitemap.js`, `v1/search.js`, `v1/defaults/` deleted.
 
 ### T11: Assets — public files, stylesheets, `--images` — M
 

@@ -163,6 +163,7 @@ These v1 behaviours change deliberately. Most only affect edge cases:
 | Sorting by `date` crashed on pages without one | Dateless pages sort last |
 | A page outside a pagination sequence got the newest page as `prev` | Gets no links |
 | `pagination.all` paged through standalone pages | Pages through `posts` |
+| A tag used only on `excludeFromCollections` pages still appeared in `collections.keys`, with no pages | It doesn't appear |
 | `--clean` crashed | Works _(lands in T12)_ |
 
 ## Stylesheets
@@ -259,6 +260,17 @@ Add remark and rehype plugins with the `markdown` config key. They apply to `.md
 ```
 
 Name a package (installed in your site) or `[name, options]`. In `jsssg.config.js`/`.ts` you can also pass plugin functions _(lands in T12)_. Async plugins (such as Shiki) work in content, but not in `markdown()`, which runs while a template renders and reports an error if a plugin is async.
+
+## Feed, sitemap and search
+
+`rss`, `sitemap` and `search` work as before, and the files keep their names. Their output is fixed rather than copied from v1:
+
+- **`feed.xml` and `sitemap.xml` are valid XML.** v1 put `<!DOCTYPE html>` at the top of both.
+- **No doubled slashes** in URLs when `data.url` ends in `/` (v1 wrote `https://site.com//page/`).
+- **Feed:** the same entries as before (dated posts with a body, newest first). Image `src`s are made absolute as well as link `href`s, so images show in feed readers. `<subtitle>` and `<author>` are only written when `data.summary`/`data.author` are set.
+- **Sitemap: every page is listed**, apart from a `/404.html` page. v1 left out every `excludeFromCollections` page, including archive and landing pages. To keep a page out (a "thanks for signing up" page, say), add `sitemap: false` to its frontmatter. Undated pages no longer get the build date as `<lastmod>`.
+- **Search: same shape** (your `searchFields`, `url`, and `content` as an array of sentences), so search UIs keep working. The text no longer runs words together where one element ends and the next starts (`Basic commandyarn jsssg` → `Basic command`, `yarn jsssg`).
+- **`RSS` and `Sitemap` templates are no longer used.** In v1, a template with one of those names replaced the built-in feed or sitemap. If you had one, turn the output off (`rss: false`/`sitemap: false`) and generate your own.
 
 ## Code highlighting
 

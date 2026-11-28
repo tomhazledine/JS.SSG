@@ -33,14 +33,14 @@ describe("buildSite", () => {
         expect(urls(site.posts)).toEqual(["/old/", "/new/", "/undated/", "/mid/"]);
     });
 
-    it("collects every value per key in first-seen order, including standalone pages' values", () => {
-        expect(site.collections.keys).toEqual({ categories: ["notes"], tags: ["meta", "dev", "audio"] });
+    it("collects every value per key in first-seen order, ignoring standalone pages (SPEC §2.3.13)", () => {
+        expect(site.collections.keys).toEqual({ categories: ["notes"], tags: ["dev", "audio"] });
     });
 
     it("groups posts per value newest first, dateless last, standalone pages excluded", () => {
         expect(urls(site.collections.pages.tags!.dev!)).toEqual(["/new/", "/old/", "/undated/"]);
         expect(urls(site.collections.pages.tags!.audio!)).toEqual(["/new/", "/mid/"]);
-        expect(site.collections.pages.tags!.meta).toEqual([]);
+        expect(site.collections.pages.tags!.meta).toBeUndefined();
         expect(urls(site.collections.pages.categories!.notes!)).toEqual(["/old/"]);
     });
 

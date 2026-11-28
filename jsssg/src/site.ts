@@ -27,9 +27,10 @@ const buildCollections = (keys: string[], pages: Page[]): Collections => {
     for (const key of keys) {
         const groups = new Map<string | number, Page[]>();
         for (const page of pages) {
+            if (page.frontmatter.excludeFromCollections) continue;
             for (const value of valuesOf(page, key)) {
                 if (!groups.has(value)) groups.set(value, []);
-                if (!page.frontmatter.excludeFromCollections) groups.get(value)!.push(page);
+                groups.get(value)!.push(page);
             }
         }
         collectionKeys[key] = [...groups.keys()];

@@ -55,7 +55,9 @@
     ],
     "devDependencies": {
         "@types/estree": "^1.0.9",
+        "@types/hast": "^3.0.5",
         "@types/node": "24.19.2",
+        "fast-xml-parser": "^5.12.1",
         "sass": "^1.106.1",
         "typescript": "7.0.2",
         "vitest": "5.0.5"
@@ -63,6 +65,9 @@
     "dependencies": {
         "@mdx-js/mdx": "^3.1.1",
         "esbuild": "^0.28.2",
+        "hast-util-from-html": "^2.1.0",
+        "hast-util-to-html": "^9.0.7",
+        "hast-util-to-text": "^4.0.5",
         "preact": "^11.0.2",
         "preact-render-to-string": "^6.8.1",
         "rehype-highlight": "^7.0.2",

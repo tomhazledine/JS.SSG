@@ -30,12 +30,12 @@ jsssg/tests/golden/capture-v1.sh ../tomhazledine_jsssg ../tomhazledine_jsssg/.v1
 `pnpm test:golden` builds both reference sites and compares them with these fixtures, using `accepted.json`:
 
 - **`pending`**: path globs owned by a later task. They're skipped entirely and removed as each task lands.
-- **`accepted`**: files allowed to differ, each with a reason. The default is a `sha256` of the file's accepted v2 output, so any further change fails. `masks` (regexes blanked on both sides) are for volatile values such as the jsssg version.
+- **`accepted`**: files allowed to differ, each with a reason. The default is a `sha256` of the file's accepted v2 output, so any further change fails. `masks` (regexes blanked on both sides) are for volatile values such as the jsssg version. With `--pin`, an entry is pinned by hash *and* masked first: for files that differ from v1 and also contain a volatile value.
 
 An acceptance that no longer differs fails as stale. Record one with:
 
 ```sh
-node jsssg/tests/golden/accept.mjs <site> <actual-dir> <file> "<reason>" [--mask=regex]
+node jsssg/tests/golden/accept.mjs <site> <actual-dir> <file> "<reason>" [--mask=regex] [--pin]
 ```
 
 Accepting a difference is a sign-off decision, like regenerating a fixture.

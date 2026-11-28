@@ -15,11 +15,16 @@ import {
     type MarkdownPipeline,
     type MarkdownProcessor
 } from "./render/markdown.ts";
+import { buildFeed } from "./outputs/feed.ts";
+import { parseFragment } from "./outputs/html.ts";
+import { buildSearchIndex } from "./outputs/search.ts";
+import { buildSitemap } from "./outputs/sitemap.ts";
 import { renderMdx } from "./render/mdx.tsx";
 import { renderPage } from "./render/page.tsx";
 import { loadTemplates, type Templates } from "./render/templates.ts";
 import { buildSite, paginator } from "./site.ts";
 import type { Page, Site } from "./types.ts";
+import { version } from "./version.ts";
 
 export type BuildOptions = {
     /** The site directory; config paths resolve against it. */
@@ -174,7 +179,7 @@ const buildSiteFiles = async (ctx: Context, options: BuildOptions): Promise<Buil
             try {
                 const content = await renderBody(ctx, page, templates, site);
                 const html = renderPage({ page, content, templates, site, pagination: paginate(page) });
-                return { page, html };
+                return { page, html, content };
             } catch (error) {
                 const { message } = error as Error;
                 if (message.startsWith(page.sourcePath)) throw error;
@@ -183,6 +188,28 @@ const buildSiteFiles = async (ctx: Context, options: BuildOptions): Promise<Buil
         })
     );
     if (rendered.errors.length) failWith(rendered.errors, "rendering pages");
+
+    // Feed, sitemap and search reuse each page's single render (SPEC §2.7).
+    const outputs = new Map<string, string>();
+    const { config } = ctx;
+    if (config.rss || config.search) {
+        const trees = rendered.values.map(({ page, content }) => ({ page, tree: parseFragment(content) }));
+        if (config.rss) {
+            const posts = new Set(site.posts);
+            outputs.set(
+                "feed.xml",
+                buildFeed({
+                    posts: trees.filter(({ page }) => posts.has(page)),
+                    data: config.data,
+                    version
+                })
+            );
+        }
+        if (config.search) {
+            outputs.set("search-data.json", JSON.stringify(buildSearchIndex(trees, config.searchFields)));
+        }
+    }
+    if (config.sitemap) outputs.set("sitemap.xml", buildSitemap(pages, config.data.url));
 
     const { styles: stylesDir } = ctx.paths;
     const styleEntries = stylesDir ? await findStyleEntries(stylesDir) : [];
@@ -213,6 +240,11 @@ const buildSiteFiles = async (ctx: Context, options: BuildOptions): Promise<Buil
             const target = path.join(ctx.paths.out, file);
             generated.add(target);
             return copyInto(path.join(ctx.paths.in, file), target);
+        }),
+        ...[...outputs].map(([file, data]) => {
+            const target = path.join(ctx.paths.out, file);
+            generated.add(target);
+            return writeInto(target, data);
         })
     ]);
 
