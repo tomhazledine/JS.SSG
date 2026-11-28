@@ -12,7 +12,7 @@ const CLI = path.resolve(import.meta.dirname, "../../dist/cli.js");
 const SETTLE_MS = 500;
 
 const SITE = {
-    "config.json": JSON.stringify({ styles: "styles", rss: false, sitemap: false, search: false }),
+    "jsssg.config.js": "export default { styles: 'styles', rss: false, sitemap: false, search: false };",
     "content/index.md": "---\ntitle: Home\nexcludeFromCollections: true\n---\n\nVersion one",
     "templates/Main.jsx": `
         import Footer from "./_Footer.jsx";

@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 
 // @ts-expect-error: plain-JS tooling module without type declarations
 import { comparable, compareDirs, matcher } from "./golden/diff.mjs";
-import { buildScript } from "./support/build-script.ts";
+import { BUILD_URL } from "./support/build-script.ts";
 import { makeSite, runNodeScript } from "./support/node-script.ts";
 
 type Entry = { reason: string; sha256?: string; masks?: string[] };
@@ -16,6 +16,24 @@ const GOLDEN = path.join(import.meta.dirname, "golden");
 const manifest: Record<string, SiteManifest> = JSON.parse(
     readFileSync(path.join(GOLDEN, "accepted.json"), "utf8")
 );
+
+const CONFIG_FILE_URL = new URL("../dist/config-file.js", import.meta.url).href;
+
+// Builds a site with its own config file (as the CLI would), writing to `out`.
+const goldenBuildScript = (siteDir: string, out: string) => `
+    const { build } = await import(${JSON.stringify(BUILD_URL)});
+    const { loadConfigFile } = await import(${JSON.stringify(CONFIG_FILE_URL)});
+    const flatten = error => error instanceof AggregateError
+        ? [error.message, ...error.errors.flatMap(flatten)]
+        : [error.message];
+    try {
+        const { config } = await loadConfigFile(${JSON.stringify(siteDir)});
+        await build({ root: ${JSON.stringify(siteDir)}, config: { ...config, out: ${JSON.stringify(out)} } });
+        console.log(JSON.stringify({ ok: true }));
+    } catch (error) {
+        console.log(JSON.stringify({ ok: false, errors: flatten(error) }));
+    }
+`;
 
 const sha256 = (text: string) => createHash("sha256").update(text).digest("hex");
 const mask = (text: string, masks: string[]) =>
@@ -33,8 +51,7 @@ describe.each(["docs", "example"])("%s matches its v1 golden output", site => {
     it("has no unaccepted differences", async () => {
         const siteDir = path.join(REPO, site);
         const out = makeSite();
-        const config = JSON.parse(readFileSync(path.join(siteDir, "config.json"), "utf8"));
-        const outcome = runNodeScript(siteDir, buildScript(siteDir, { ...config, out })) as {
+        const outcome = runNodeScript(siteDir, goldenBuildScript(siteDir, out)) as {
             ok: boolean;
             errors?: string[];
         };
