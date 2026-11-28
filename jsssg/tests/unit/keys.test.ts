@@ -24,7 +24,6 @@ describe("listenForQuitKeys", () => {
     it.each([
         ["q", "q"],
         ["Q", "Q"],
-        ["Esc", "\x1b"],
         ["Ctrl-C", "\x03"]
     ])("quits on %s", async (_name, key) => {
         const input = fakeTerminal();
@@ -37,11 +36,11 @@ describe("listenForQuitKeys", () => {
         keys.stop();
     });
 
-    it("ignores other keys and escape sequences such as arrows", async () => {
+    it("ignores other keys, including Esc and arrows", async () => {
         const input = fakeTerminal();
         const quit = vi.fn();
         const keys = listenForQuitKeys(quit, { input, foreground: () => true })!;
-        for (const key of ["x", "\x1b[A", "\x1bq", "\r"]) await press(input, key);
+        for (const key of ["x", "\x1b", "\x1b[A", "\x1bq", "\r"]) await press(input, key);
         expect(quit).not.toHaveBeenCalled();
         keys.stop();
     });

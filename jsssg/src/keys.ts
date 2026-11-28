@@ -8,7 +8,6 @@ type KeyInput = NodeJS.ReadableStream & {
 const QUIT_KEYS = new Set([
     "q",
     "Q",
-    "\x1b", // Esc on its own; arrow keys etc. arrive as longer sequences
     "\x03" // Ctrl-C: raw mode turns it into a key instead of SIGINT
 ]);
 const SUSPEND = "\x1a"; // Ctrl-Z
@@ -42,7 +41,7 @@ export type QuitKeys = {
 };
 
 /**
- * Lets a dev session be stopped with q or Esc. Needs raw mode, so only
+ * Lets a dev session be stopped with q. Needs raw mode, so only
  * applies while `input` is a terminal and this is the foreground job.
  * Returns undefined if `input` isn't a terminal.
  */

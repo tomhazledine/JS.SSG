@@ -24,7 +24,9 @@ Stretch (phase 2, must not be architecturally precluded):
 
 ### 2.1 Frozen: the content contract
 
-Existing sites' content directories, config values, and build output must keep working. Specifically:
+**Inputs are frozen; output is not** (amended 2026-11-28, signed off by the maintainer). Existing sites' content files, frontmatter, URLs, config keys and template props must keep working unedited, except where §2.2/§2.3 say otherwise. Output HTML, XML and JSON are *not* frozen byte for byte: they must be valid and correct, and are otherwise whatever jsssg's tools produce by default (remark/rehype, Preact, esbuild). v1's output is a diff report that shows what changed (§7), not a target to reproduce. Copying a v1 output quirk, or reshaping a tool's default output to match v1, needs a reason beyond parity.
+
+Specifically:
 
 **Files & frontmatter.** `.md` and `.mdx` files with `---`-delimited YAML frontmatter. Honored keys and semantics (unchanged from v1): `layout`, `permalink`, `date` (`YYYY-MM-DD` string), `title`, collection keys (default `categories`, `tags`; string or array), `excludeFromCollections`, `hideFromSearch`. Files in the ignore directory (default `drafts/`) are skipped. Non-markdown files in the content dir are copied to the output verbatim.
 
@@ -32,11 +34,11 @@ Existing sites' content directories, config values, and build output must keep w
 
 **Config shape.** All v1 keys with the same defaults: `appName`, `in` ("content"), `out` ("build"), `templates` ("templates"), `images` ("images"), `public` ("public"), `styles` (false), `ignore` ("drafts"), `collections` (["categories","tags"]), `search` (true), `searchFields` (["title"]), `rss` (true), `sitemap` (true), `data` ({url: localhost}). User config deep-merges over defaults. v2 adds optional keys: `cssTarget` and `transformStyles` for stylesheets (§2.5), `markdown` for Markdown plugins (§2.6), and `imageSizes` (default `[600, 400, 200, 160, 100]`) for `--images`.
 
-**Config file resolution** (new names, old fallback): `jsssg.config.ts` → `jsssg.config.js` (ESM default export) → `jsssg.config.json` → `config.json` (works, but logs a deprecation notice suggesting the rename — `config.json` makes Netlify mislabel projects as Hugo). If multiple exist, first match wins and a warning lists the ignored files.
+**Config file resolution** (new names, old fallback): `jsssg.config.ts` → `jsssg.config.js` (ESM default export) → `config.json` (works, but logs a deprecation notice suggesting `jsssg.config.js`: `config.json` makes Netlify mislabel projects as Hugo). If more than one exists, the first wins and a warning names the ignored files. There is no `jsssg.config.json` (amended 2026-11-28): turning JSON into `export default {…}` is trivial, and one fewer name means one fewer resolution rule.
 
 **The `site` object in templates and MDX.** `config.data` spread at the top level, plus `allPages` (every page), `pages` (standalone pages: those with `excludeFromCollections: true` — the about/contact/homepage kind), `posts` (everything else: the dated, collection-member content), `collections.keys` and `collections.pages` (grouped by collection key, sorted by `date` descending). Note the deliberate double duty of `excludeFromCollections`: it both excludes a page from collection groups/RSS *and* classifies it as a standalone "page" rather than a "post". A dedicated classifier key was considered and rejected — it would change frozen frontmatter semantics. v2 instead documents this clearly in the exported `Site` type and the docs site.
 
-**Output artifacts.** `feed.xml` (Atom; same element structure, absolute URLs, SVGs stripped from content), `sitemap.xml`, `search-data.json` (same shape: selected frontmatter fields + `url` + `content` as an array of ≤240-char sentence strings), public files copied verbatim, entry stylesheets compiled to `{appName.}name.css` (files starting with `_` skipped). Stylesheet *processing* changes in v2: see §2.5.
+**Output artifacts.** `feed.xml` (Atom), `sitemap.xml` and `search-data.json` (same shape: selected frontmatter fields + `url` + `content` as an array of ≤240-char sentence strings), redesigned in §2.7; public files copied verbatim; entry stylesheets compiled to `{appName.}name.css` (files starting with `_` skipped). Stylesheet *processing* changes in v2: see §2.5.
 
 **Markdown rendering.** `.md` and `.mdx` go through one remark/rehype pipeline (§2.6). v1 used markdown-it for `.md` and MDX 1 for `.mdx`; the `.md` output changes this causes are listed in §2.6.
 
@@ -54,7 +56,7 @@ Existing sites' content directories, config values, and build output must keep w
 - **Runtime exports**: v1's package entry exported `markdown`, `mdx`, `version` (and leaked `args`/`config`). `markdown` is documented in the docs site ("Templates" page) and `version` is used by the docs templates; both stay. `markdown(source: string): string` renders with the same pipeline as `.md` content (§2.6). `mdx`, `args`, and `config` are dropped (undocumented, unused by any reference site). The package entry is side-effect-free and separate from the CLI bin.
 - **One template type**: `.jsx` or `.tsx` Preact components. The v1 vanilla `.js` string-template type is dropped (a JSX component can still emit raw HTML via `dangerouslySetInnerHTML` where needed).
 - Props stay `{ content, page, site }` where `page` = frontmatter + `url` + `pagination` (same pagination shape: `all` plus per-collection `{ next, prev }`).
-- Layout resolution unchanged: frontmatter `layout` → template named `Main` → built-in default. Overridable built-ins keep their names: `Main`, `RSS`, `Sitemap`.
+- Layout resolution unchanged: frontmatter `layout` → template named `Main` → built-in default. `RSS` and `Sitemap` templates no longer override the feed and sitemap (§2.7); none of the known sites did.
 - MDX component resolution: all templates are auto-provided as components (v1 behavior), **and** `.mdx` files may use real ESM `import` statements.
 - Preact conventions apply in templates (`className` etc. per Preact's JSX types; Preact also accepts `class`).
 - **MDX component children are parsed Markdown, not raw text.** MDX 1 passed the text inside `<Callout>…</Callout>` as a raw string, so components ran `markdown(children)`. MDX 3 parses it first and passes elements. Components should render `children` directly, and only call `markdown()` when `typeof children === "string"` (expression children like `{'…'}` are still strings).
@@ -82,6 +84,10 @@ Existing sites' content directories, config values, and build output must keep w
 **Added in T8, signed off by the maintainer 2026-10-25.**
 
 12. A page missing from a pagination sequence (e.g. `excludeFromCollections: true` but tagged) gets `{ next: false, prev: false }`. v1 couldn't find it, so it gave `prev` = the newest page in that sequence. No known content hits this.
+
+**Added 2026-11-28, signed off by the maintainer.**
+
+13. A page with `excludeFromCollections: true` doesn't create collection groups. v1 (and v2 until T10) added its tag values to `collections.keys` with no pages in them.
 
 ### 2.4 Quirks to adjudicate during implementation
 
@@ -124,6 +130,16 @@ v1 rendered `.md` with markdown-it and `.mdx` with MDX 1: two engines and two pl
   - Malformed HTML that markdown-it mangled (indented HTML blocks wrapped in `<p>`, doubled closing tags) now parses correctly.
 - **`markdown()` uses the site's pipeline.** It's imported from `jsssg`, so it can't see the site's config; `build()` hands it the site's pipeline for the duration of a build, so templates render Markdown exactly as content does. This is the one piece of process-wide state (§3 otherwise avoids it): one site builds per process, which is how the CLI runs. Outside a build (e.g. a unit test importing a template), `markdown()` uses the defaults.
 
+### 2.7 Feed, sitemap and search (redesigned before T10, signed off by the maintainer 2026-11-28)
+
+v1 rendered `feed.xml` and `sitemap.xml` as JSX templates through the HTML renderer, so both started with `<!DOCTYPE html>` and weren't valid XML. Other v1 bugs: URLs joined as strings (`https://site.com//page/` when `data.url` ends in `/`), every undated page's sitemap `lastmod` set to the build date (so the sitemap changed on every build), empty `<subtitle>`/`<author>` in the feed when unset, and search text with tags deleted and no spaces left (`Basic commandyarn jsssg`). v2 fixes these rather than reproducing them:
+
+- **Plain functions, valid XML.** Feed and sitemap are built as strings with XML escaping, starting `<?xml version="1.0" encoding="UTF-8"?>`. No templates: `RSS`/`Sitemap` overrides are dropped (none of the known sites used them). Tests parse both as XML.
+- **URLs** are resolved with `new URL(path, data.url)`, so a trailing slash on `data.url` never doubles.
+- **Feed** (`rss: true`): which entries is unchanged from v1 (`posts` with a `date` and a non-empty body, newest first). Each entry's `content` is the page's single render (§3) with root-relative `href` *and* `src` made absolute (v1 only did `href`, so images broke in readers) and `<svg>` elements removed. Feed-level `<subtitle>` (`data.summary`) and `<author>` (`data.author`, `data.authorEmail`) are only written when set. `<updated>` is the newest entry's date.
+- **Sitemap** (`sitemap: true`): every page except a `404.html` output, plus frontmatter `sitemap: false` to leave a page out (as in Hugo). v1 left out every `excludeFromCollections` page, which hid archive and landing pages from search engines; a site that relied on that adds `sitemap: false` where it wants it. `<lastmod>` is the page's `date`, and is omitted for undated pages.
+- **Search** (`search: true`): same file and shape, so existing search UIs keep working: `searchFields` frontmatter + `url` + `content` (sentences of ≤240 characters), pages with `hideFromSearch: true` left out. `content` is the text of the page's render with a break between block elements, so words no longer run together.
+
 ## 3. Architecture
 
 **Monorepo.** pnpm workspaces (`pnpm-workspace.yaml`; the phantom `site` workspace is removed). `docs` and `example` depend on `"jsssg": "workspace:*"` so the local build is always linked — this replaces the v1 chore of pinning exact versions after every release.
@@ -138,7 +154,7 @@ v1 rendered `.md` with markdown-it and `.mdx` with MDX 1: two engines and two pl
 
 **Watch & serve.** Watcher covers content, templates, styles, and public dirs; rebuilds are debounced and serialized (no overlapping builds). Dev server is a small zero-dependency `node:http` static server (dev-only; index.html resolution + content types) replacing unmaintained `node-static`.
 
-**Dependency policy.** Runtime deps limited to: preact, preact-render-to-string, esbuild, @mdx-js/mdx, unified + remark/rehype plugins (§2.6), yaml, sharp, svgo. `sass` is loaded from the site's own dependencies when it has `.scss` styles (§2.5). Dropped: react, react-dom, @mdx-js/runtime, postcss, autoprefixer, cssnano (esbuild processes CSS), moment (native `Date`/`Intl` — dates are `YYYY-MM-DD` strings and Atom needs ISO 8601), xmldom (Preact's renderer escapes text children; the Atom `<content type="html">` payload is escaped text), node-static, node-watch (evaluate `node:fs` `watch` recursive vs. a maintained watcher).
+**Dependency policy.** Runtime deps limited to: preact, preact-render-to-string, esbuild, @mdx-js/mdx, unified + remark/rehype plugins (§2.6), yaml, sharp, svgo. `sass` is loaded from the site's own dependencies when it has `.scss` styles (§2.5). Dropped: react, react-dom, @mdx-js/runtime, postcss, autoprefixer, cssnano (esbuild processes CSS), moment (native `Date`/`Intl` — dates are `YYYY-MM-DD` strings and Atom needs ISO 8601), xmldom (feed and sitemap are built as escaped XML strings, §2.7), node-static, node-watch (evaluate `node:fs` `watch` recursive vs. a maintained watcher).
 
 **Islands (phase 2 sketch, for architectural headroom only).** An island marker (wrapper component or prop) records which components need hydration during the static render; a post-render step bundles each island entry (component + preact) with esbuild and emits placeholder-targeted hydration scripts. Phase 1 must keep the render path pluggable enough for this (render-time side-channel like the `<Image>` registry) but builds none of it.
 
@@ -185,7 +201,9 @@ pnpm release        # version bump + publish (updates nothing in consumers; work
 
 ## 7. Testing strategy
 
-**Golden masters first (before any v2 code).** Build `docs` and `example` with published v1 (`jsssg@0.1.15`), commit the raw output as `jsssg/tests/golden/` (normalization happens at compare time, so refining it never requires regenerating fixtures). The integration suite builds both sites with the local v2 and diffs against the fixtures. Every diff is either a bug or a spec-sanctioned change (§2.3/§2.4) explicitly accepted by regenerating the fixture with a note. HTML comparison normalizes insignificant whitespace; feed/sitemap/search compared structurally.
+**Golden masters first (before any v2 code).** Build `docs` and `example` with published v1 (`jsssg@0.1.15`), commit the raw output as `jsssg/tests/golden/` (normalization happens at compare time, so refining it never requires regenerating fixtures). The integration suite builds both sites with the local v2 and diffs against the fixtures. HTML comparison normalizes insignificant whitespace; feed/sitemap/search compared structurally.
+
+**The golden diff is a report, not a target** (amended 2026-11-28). Each diff is triaged as a v2 bug (fix it), or a change that follows from §2 (accept it with a note). A diff is never fixed by reproducing v1's output when v1 was wrong or when a tool's default differs (§2.1). The golden fixtures and `accepted.json` are retired at 2.0.0 (T16); v2's own tests cover behavior from then on.
 
 **Unit tests (vitest)** for the pure logic: URL/path building (permalink edge cases, `index` collapsing), frontmatter parsing (missing frontmatter, `---` hr in body, invalid YAML), config resolution order + deep merge, collection grouping/sorting (dateless pages, string-vs-array keys), pagination, search sentence chunking.
 
@@ -202,7 +220,8 @@ No test for the SSG may depend on network access.
 - Render each page exactly once per build
 
 **Ask first:**
-- Any change to output HTML structure, URLs, feed/sitemap/search formats beyond §2.3/§2.4
+- Any change to inputs (content syntax, frontmatter, URLs, config keys, template props) beyond §2.2/§2.3
+- Any output change a site or its readers would notice: removing an output, changing the `search-data.json` shape, or changing markup that site CSS or scripts are likely to target (e.g. footnotes). Output that only differs because a tool's default differs from v1 is accepted with a note, not asked about
 - Adding any runtime dependency beyond §3's list
 - Any change to frozen frontmatter/config semantics
 - Regenerating golden fixtures

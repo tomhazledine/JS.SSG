@@ -143,7 +143,7 @@ const main = async (args: string[]): Promise<void> => {
     const keys = listenForQuitKeys(() => void shutdown());
     if (keys) {
         cleanups.push(keys.stop);
-        if (keys.active()) console.log("Press q or Esc to stop");
+        if (keys.active()) console.log("Press q to stop");
     }
 };
 

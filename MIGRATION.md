@@ -181,7 +181,7 @@ Unchanged: originals plus `name-600.jpg`-style copies for each width, now config
 
 ## Config _(pending: T12)_
 
-`config.json` keeps working. v2 also reads `jsssg.config.ts`, `jsssg.config.js` and `jsssg.config.json`, and suggests renaming `config.json`, which makes Netlify mistake your site for a Hugo project.
+`config.json` keeps working. v2 also reads `jsssg.config.ts` and `jsssg.config.js` (`export default { … }`), and suggests moving `config.json` to one of them: `config.json` makes Netlify mistake your site for a Hugo project.
 
 ## Markdown: one pipeline for `.md` and `.mdx`
 
@@ -275,5 +275,5 @@ The flags are unchanged (`--serve`, `--watch`, `--port=N`, `--verbose`, `--clean
 - **Templates and public files are watched too** (v1 watched only content and stylesheets), and edits to a template, including one imported by another template, take effect without restarting.
 - **A port that's in use isn't fatal.** The server moves to the next free port and says so.
 - **A failed rebuild doesn't stop the server.** Errors are printed, and the next save rebuilds.
-- **Stopping:** Ctrl-C, or `q`/Esc in the terminal. Either exits cleanly, so `pnpm` doesn't report a failed command.
+- **Stopping:** Ctrl-C, or `q` in the terminal. Either exits cleanly, so `pnpm` doesn't report a failed command.
 - **No dependencies.** v1's `node-static` and `node-watch` are gone. Directory URLs serve `index.html`, and a site's own `404.html` is used for missing pages.
