@@ -21,6 +21,7 @@
     ],
     "scripts": {
         "build": "tsc",
+        "prepare": "tsc",
         "typecheck": "tsc --noEmit && tsc -p tests",
         "dev": "tsc --watch",
         "test": "vitest run",
