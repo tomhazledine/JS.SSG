@@ -1,6 +1,6 @@
 {
     "name": "jsssg",
-    "version": "2.0.0-alpha.0",
+    "version": "2.0.0-rc.1",
     "description": "An opinionated static site generator built with JavaScript",
     "type": "module",
     "engines": {

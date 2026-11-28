@@ -32,9 +32,9 @@
             "feed.xml": {
                 "reason": "Docs content rewritten for v2 (T14): yarn → npx, jsssg.config.js, vanilla .js templates page reduced to a removal notice and dropped from the menu (which appears on every page), MDX/assets/commands/configuration pages updated; earlier differences (highlight.js, T10 outputs) still apply; the version is masked",
                 "masks": [
-                    "version=\"[^\"]*\"|meta__value&quot;&gt;[0-9][^&]*"
+                    "version=\"[^\"]*\"|meta__value\">[0-9][^&]*"
                 ],
-                "sha256": "2b135db82480f9d735e204917dce46da939418d5e9109ed52f413dbb40d27355"
+                "sha256": "d2e6ecc02eb49c2f7c43f654cee9aff0d7219e16356c5a2739198a5272723424"
             },
             "sitemap.xml": {
                 "reason": "Docs content rewritten for v2 (T14): yarn → npx, jsssg.config.js, vanilla .js templates page reduced to a removal notice and dropped from the menu (which appears on every page), MDX/assets/commands/configuration pages updated; earlier differences (highlight.js, T10 outputs) still apply",
