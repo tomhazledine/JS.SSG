@@ -26,7 +26,7 @@ The thing that make this work is the `children` prop that is passed into the com
 
 ```jsx
 // Master.jsx
-import Header from "./Header.js";
+import Header from "./Header.jsx";
 
 export default ({ site, children }) => (
     <html lang="en">
@@ -56,7 +56,7 @@ Now we can use the `Master` component within our `Home` and `Post` layout files.
 
 ```jsx
 // Post.jsx
-import Master from "./Master.js";
+import Master from "./Master.jsx";
 
 export default ({ content, page, site }) => (
     <Master site={site}>
@@ -68,7 +68,7 @@ export default ({ content, page, site }) => (
 
 ```jsx
 // Home.jsx
-import Master from "./Master.js";
+import Master from "./Master.jsx";
 
 export default ({ content, page, site }) => (
     <Master site={site}>

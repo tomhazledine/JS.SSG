@@ -5,24 +5,18 @@ layout: Article
 menuGroup: features
 ---
 
-<Callout
-    title={`Limited (but useful) support as of version ${site.latest.version}`}
->
-    JS.SSG currently supports a *limited* set of MDX features, outlined below.
-</Callout>
+JS.SSG supports content written in `.mdx` files: Markdown with JSX components and JavaScript expressions mixed in. Everything is rendered to plain HTML at build time.
 
-JS.SSG supports content provided with `.mdx` files.
+-   [Components](#components)
+-   [`page` and `site`](#page-and-site)
+-   [JS expressions](#js-expressions)
+-   [Imports](#imports)
+-   [MDX syntax to watch out for](#mdx-syntax-to-watch-out-for)
+-   [Markdown plugins](#markdown-plugins)
 
--   [✅ Components](#components-)
--   [✅ JS expressions](#js-expressions-)
--   [⚠️ `export` and `import` for components](#export-and-import-for-components-️)
--   [⚠️ Inline JS expressions](#inline-js-expressions-️)
+## Components
 
-## MDX features available in JS.SSG
-
-### Components ✅
-
-You can use any component from the `/templates` directory directly inside an MDX file (without needing to `import` anything).
+You can use any template from the `/templates` directory as a component directly inside an MDX file, without needing to `import` anything.
 
 For example, given this folder structure with a `Callout` component file and a `blog-post` MDX file:
 
@@ -43,20 +37,28 @@ title: My First Blog Post
 Welcome to my first blog post! This is a placeholder post that I've created to demonstrate the structure of a markdown file.
 
 <Callout title="Something important">
-    This section is important, so I want to call it out in a distinctive style.
+    This section is important, so I want to call it out in a *distinctive* style.
 </Callout>
 
-I can write as much or as little as I want here. I can use markdown formatting to make my text bold, italic, or create links.
+I can write as much or as little as I want here.
 ```
 
-### JS expressions ✅
+The text inside a component is parsed as Markdown and passed to the component as `children`, so render `children` directly rather than converting it yourself.
 
-When writing markup within a markdown file you can use inline JavaScript.
+## `page` and `site`
 
-For example, including this snippet in your file:
+The page's data and the site's data are available in every MDX file as `page` and `site`:
+
+```
+This page lives at {page.url} on {site.title}.
+```
+
+## JS expressions
+
+Anything in braces is a JavaScript expression, in prose or in markup:
 
 ```jsx
-<h2 style={{ background: "red" }}>{`testing ${new Date().getFullYear()}`}</p>
+<h2 style={{ background: "red" }}>{`testing ${new Date().getFullYear()}`}</h2>
 ```
 
 will result in this output:
@@ -65,37 +67,52 @@ will result in this output:
 
 <Callout title="In MDX use JSX markup syntax">
     {
-        'Because JS.SSG treats MDX file contents as JSX, remember to use JSX syntax when you write inline markup. For example, use `<h2 style={{ fontSize: "2em" }}>` rather than `<h2 style="font-size: 2em;">`'
+        'Because MDX treats markup as JSX, remember to use JSX syntax when you write inline markup. For example, use `<h2 style={{ fontSize: "2em" }}>` rather than `<h2 style="font-size: 2em;">`'
     }
 </Callout>
 
-Inline expressions (i.e. those not contained in JSX markup) are [not supported](#inline-js-expressions-️)
+## Imports
 
----
-
-## Not supported
-
-### `export` and `import` for components ⚠️
-
-You cannot directly import components or declare components within an MDX file. You can, however, [use any components from the `/templates` directory](#components) without needing to import them
-
-### Inline JS expressions ⚠️
-
-Currently MDX JS expressions created inline within text using braces (`{}`) will not be evaluated. They will just be reproduced as-in in the final output.
+MDX files can import components, data and npm packages, as well as using templates directly:
 
 ```
----
-title: My First Blog Post
----
+import { Chart } from "../components/Chart.jsx";
+import { prices } from "../data/prices.js";
 
-Welcome to my {page.title} This is a placeholder post that I've created to demonstrate the structure of a markdown file.
+<Chart data={prices} />
 ```
 
-Will render as:
+## MDX syntax to watch out for
 
-```html
-<p>
-    Welcome to my {page.title} This is a placeholder post that I've created to
-    demonstrate the structure of a markdown file.
-</p>
+JS.SSG uses MDX 3, which is stricter than plain Markdown:
+
+-   **Braces are expressions.** To show a literal brace, escape it: `\{` and `\}`.
+-   **Close every tag.** Write `<br />`, not `<br>`.
+-   **Escape a bare `<`** in prose as `\<`.
+-   **Write links as links.** `<https://example.com>` isn't allowed; use `[example.com](https://example.com)`.
+-   **HTML comments are fine.** JS.SSG converts `<!-- … -->` for you, and comments never appear in the output.
+
+Build errors name the file, line and column.
+
+## Markdown plugins
+
+`.md` and `.mdx` files go through the same Markdown pipeline, so the same Markdown always renders the same HTML. Out of the box it supports GitHub-flavoured Markdown (tables, footnotes, `~~strikethrough~~`, autolinks), definition lists, ids on headings, and code highlighting with [highlight.js](https://highlightjs.org/) class names, so any highlight.js theme works.
+
+Add your own [remark](https://github.com/remarkjs/remark) and [rehype](https://github.com/rehypejs/rehype) plugins with the `markdown` config key. They run after the built-in ones, for `.md` and `.mdx` content and for the `markdown()` helper:
+
+```js
+// jsssg.config.js
+import rehypeShiki from "@shikijs/rehype";
+
+export default {
+    markdown: {
+        remarkPlugins: ["remark-smartypants"],
+        rehypePlugins: [[rehypeShiki, { theme: "github-dark" }]],
+        highlight: false
+    }
+};
 ```
+
+Each entry is a plugin, a package name, or either of those with options (`[plugin, options]`). Package names are loaded from your project's dependencies. `highlight: false` turns off the built-in highlighting, e.g. to use another highlighter like Shiki.
+
+Async plugins work in content. `markdown()` runs while a template renders, so it can't use them, and reports an error if one is configured.

@@ -53,13 +53,15 @@ You should be able to write your templates in JSX and have your SSG create pure 
 
 ## Creating (and naming) new templates
 
-JS.SSG templates live in the templates folder in the root of your project. This is `/templates`, unless you're using a [custom template config](/configuration/#templates). _Note that you **can** nest sub-folders of templates within the templates directory_
+JS.SSG templates live in the templates folder in the root of your project. This is `/templates`, unless you're using a [custom template config](/configuration/#templates). You can organise templates into sub-folders at any depth.
 
-The name of the file is the name of the template. By convention these are PascalCased to conform with the fact that they are "just" JSX components. If you want to use the template within another template, import it in the same way as any other JS function. In this example, the `HomeLink` component is imported into the `Header.jsx` template file:
+Every `.jsx` or `.tsx` file in that folder is a template, and must **default-export** a component. The name of the file is the name of the template, wherever it sits: `layouts/Article.jsx` is the template `Article`. By convention these are PascalCased to conform with the fact that they are "just" JSX components. Two templates with the same name stop the build.
+
+If you want to use the template within another template, import it in the same way as any other JS module, using its real filename. In this example, the `HomeLink` component is imported into the `Header.jsx` template file:
 
 ```jsx
 // Header.jsx
-import HomeLink from "/HomeLink.js";
+import HomeLink from "./HomeLink.jsx";
 
 export default ({ page, site }) => (
     <header>
@@ -69,23 +71,41 @@ export default ({ page, site }) => (
 );
 ```
 
-### Write templates with `.jsx` file extension, but import them with `.js`.
+### Helpers that aren't templates
 
-Due to the way JS.SSG transpiles templates, we need to import them as `.js` files even though they are written as `.jsx`:
-
-If your templates folder looks like this:
+Plain `.js` and `.ts` files are never templates, so they're the place for helpers, data and constants. For a `.jsx`/`.tsx` file that shouldn't be a template (a small helper component, say), start its name, or the name of a folder above it, with an underscore: `_formatDate.tsx`, `_utils/Thing.jsx`. Templates can still import these files as normal.
 
 ```
 ├── templates/
-|   ├── Header.jsx
-|   └── HomeLink.jsx
+|   ├── _utils/
+|   |   └── dates.ts      <-- a helper, not a template
+|   ├── Article.tsx       <-- the "Article" template
+|   └── Header.jsx        <-- the "Header" template
 ```
 
-You need to import `HomeLink` like this: `import HomeLink from "/HomeLink.js";`
+### TypeScript and npm packages
+
+Templates can be written in TypeScript (`.tsx`), and can import `.ts` files and npm packages installed in your project. JS.SSG exports types for template props:
+
+```tsx
+// Article.tsx
+import type { PageProps } from "jsssg";
+
+export default ({ content, page }: PageProps) => (
+    <article>
+        <h1>{page.title}</h1>
+        <div dangerouslySetInnerHTML={{ __html: content }} />
+    </article>
+);
+```
+
+### Rendered with Preact
+
+JS.SSG renders templates to HTML with [Preact](https://preactjs.com/), using its own copy, so you don't need to install React or Preact. React-style JSX (`className`, `htmlFor`, `style={{ … }}`) works as you'd expect. If you import hooks or `Fragment`, import them from `preact` or `preact/hooks`.
 
 ## Layouts vs. Components
 
-All JS.SSG template files are components that can be used throughout your code: either within other template files or inside MDX content files (learn more about [using MDX with JS.SSG](/feature-mdx)). There are, however, two distinct types of template: "layouts" and "components".
+All JS.SSG template files are components that can be used throughout your code: either within other template files or inside MDX content files (learn more about [using MDX with JS.SSG](/features/mdx/)). There are, however, two distinct types of template: "layouts" and "components".
 
 ### Layouts
 
@@ -153,7 +173,7 @@ export default ({ url, title }) => (
 
 ```jsx
 // Header.jsx
-import HomeLink from "/HomeLink.js";
+import HomeLink from "./HomeLink.jsx";
 
 export default ({ page, site }) => (
     <header>
@@ -163,4 +183,4 @@ export default ({ page, site }) => (
 );
 ```
 
-Components can also be used inside MDX content files. Learn more about that on the [MDX Content](/feature-mdx) page.
+Components can also be used inside MDX content files. Learn more about that on the [MDX Content](/features/mdx/) page.

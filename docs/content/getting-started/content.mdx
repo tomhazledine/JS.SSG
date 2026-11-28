@@ -28,9 +28,7 @@ At its most basic, **JS.SSG** is a tool for converting your markdown files into 
 
 JS.SSG helps with all of those things, but it's so simple that you can just start with content and nothing else.
 
-This page will focus on how to prepare your content for JS.SSG, and how to then use JS.SSG to convert that content into HTML pages that can be deplpoyed as a website.
-
-the content aspect of building your website with JS.SSG, but it's important to note that templates and assets are also important for creating a complete and functional website.
+This page will focus on how to prepare your content for JS.SSG, and how to then use JS.SSG to convert that content into HTML pages that can be deployed as a website.
 
 ## Preparing Your Content
 
@@ -83,20 +81,20 @@ And your project's folder should look something like this:
 
 ## Installing JS.SSG
 
-Install JS.SSG using Yarn with the following command:
+JS.SSG needs Node 24 or later. Install it with your package manager of choice:
 
 ```
-yarn add jsssg
+npm install jsssg
 ```
 
-You can also use `npm install jsssg` if you prefer NPM.
+(or `pnpm add jsssg`, or `yarn add jsssg`).
 
 ## Building Your Site
 
 You are now ready to build your site. Do this by running
 
 ```
-yarn jsssg
+npx jsssg
 ```
 
 This will create a `build/` folder in the root of your project. It will contain all the files for your new website. Every markdown file in your ` content/` folder will be converted into an HTML file in the `build/` folder.
@@ -106,12 +104,17 @@ Your folder structure will now look like this:
 ```
 ├── build/
 |   ├── blog/
-|   |   ├── my-first-blog-post.html
-|   |   └── my-second-blog-post.html
-|   ├── about.html
-|   ├── contact.html
+|   |   ├── my-first-blog-post/
+|   |   |   └── index.html
+|   |   └── my-second-blog-post/
+|   |       └── index.html
+|   ├── about/
+|   |   └── index.html
+|   ├── contact/
+|   |   └── index.html
 |   ├── feed.xml
 |   ├── index.html
+|   ├── search-data.json
 |   └── sitemap.xml
 ├── content/
 |   └── blog/
@@ -123,9 +126,11 @@ Your folder structure will now look like this:
 └── package.json
 ```
 
-<Callout title="Sitemap and RSS feed">
+<Callout title="Sitemap, RSS feed and search index">
     The feed.xml and sitemap.xml files are your RSS feed and sitemap. Most
-    websites need these files, so JS.SSG creates them automatically.
+    websites need these files, so JS.SSG creates them automatically, along with
+    search-data.json for client-side search. Each one can be turned off in the
+    [configuration](/configuration).
 </Callout>
 
 ### Preview your site
@@ -133,10 +138,10 @@ Your folder structure will now look like this:
 You can preview your website before deploying it to a server by running:
 
 ```
-jsssg --serve
+npx jsssg --serve --watch
 ```
 
-This will serve your site at [http://localhost:8080](http://localhost:8080).
+This will serve your site at [http://localhost:8080](http://localhost:8080), and rebuild it whenever you save a change. Press `q` or Ctrl-C to stop.
 
 ---
 

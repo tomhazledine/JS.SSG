@@ -1,15 +1,25 @@
 # Migrating from jsssg v1 to v2
 
-v2 keeps your **content** working: Markdown and MDX files, frontmatter, URLs, config values and output files behave as before, apart from the deliberate fixes listed below. What changes is the **template** layer, plus MDX syntax (v1 used MDX 1; v2 uses MDX 3) and some Markdown output, now that `.md` and `.mdx` share one renderer.
+v2 keeps your **content** working: Markdown and MDX files, frontmatter, URLs and config keys mean what they did, apart from the deliberate fixes listed below. What changes is the **template** layer, MDX syntax (v1 used MDX 1; v2 uses MDX 3), and some of the **output**: v2 takes the default output of the tools it's built on rather than copying v1's quirks, so expect differences in Markdown markup, CSS, and the feed, sitemap and search files.
 
 The worked examples come from this repo's `docs/` and `example/` sites, which were migrated this way.
 
-> This guide is written alongside the v2 rewrite. Sections marked _(pending)_ are filled in as those parts land.
+## Checklist
+
+1. Use Node 24 or later, install `jsssg@2`, and remove `react`/`react-dom` if nothing else needs them ([Before you start](#before-you-start)).
+2. Rename imports of `.jsx` templates from `./X.js` to `./X.jsx` ([Templates](#import-other-templates-by-their-real-filename)).
+3. Rewrite any string-returning `.js` templates as JSX ([Vanilla `.js` string templates](#vanilla-js-string-templates--jsx)); make sure every template default-exports a component, and prefix `.jsx` helpers with `_`.
+4. Fix MDX files that fail to compile: braces, unclosed tags, template-language leftovers ([MDX content](#mdx-content-mdx-1--mdx-3)). Build errors give the file, line and column.
+5. Using Sass? `npm install --save-dev sass` ([Stylesheets](#stylesheets)).
+6. Move `config.json` to `jsssg.config.js` ([Config](#config)).
+7. Restyle footnotes and add an `sr-only` rule ([Footnotes](#footnotes)); rewrite `{.class}` attributes and implicit figures as HTML ([No attribute syntax or implicit figures](#no-attribute-syntax-or-implicit-figures)).
+8. Add `sitemap: false` to pages that shouldn't be indexed ([Feed, sitemap and search](#feed-sitemap-and-search)).
+9. Build, diff against your v1 output, and check the differences against this guide.
 
 ## Before you start
 
 - **Node 24 or later.**
-- **Install `jsssg@2`.** You no longer need `react` or `react-dom`: v2 renders with Preact and provides it to your templates. Remove them unless something else in your site uses them.
+- **Install `jsssg@2`** (during the release candidates: `npm install jsssg@next`). You no longer need `react` or `react-dom`: v2 renders with Preact and provides it to your templates. Remove them unless something else in your site uses them.
 - **Keep your v1 output for comparison.** Build once with v1 and keep the output folder. After migrating, diff it against the v2 output so you can see what changed.
 
 ## Templates
@@ -31,6 +41,11 @@ Every `.jsx`/`.tsx` file under your templates folder, at any depth, is a templat
 
 - **Helpers that aren't templates**: plain `.js`/`.ts` files are never templates. For a `.jsx`/`.tsx` helper that shouldn't be a template, start its name, or a folder above it, with `_` (`_formatDate.tsx`, `_utils/Thing.jsx`), the same convention as stylesheet partials.
 - **Duplicate names fail the build.** v1 silently let the last one win.
+- **A template without a default-exported component fails the build**, suggesting the `_` prefix if the file is a helper.
+
+### `jsssg` exports
+
+`import { markdown, version } from "jsssg"` keeps working, and `jsssg` now also exports TypeScript types for templates (`PageProps`, `Site`, `Page`, `Pagination`, `Config`). v1's undocumented `mdx`, `args` and `config` exports are gone.
 
 ### Vanilla `.js` string templates → JSX
 
@@ -93,6 +108,10 @@ Render `children` directly. Only call `markdown()` when it really is a string, a
 ```
 
 Components that call `markdown()` on **props** (`<Callout message="*hi*" />`) or on frontmatter values need no change.
+
+### `import` works in MDX
+
+v1 only let MDX use templates. MDX files can now also `import` components, data and npm packages. Templates are still available without importing them.
 
 ### Braces in prose are expressions
 
@@ -157,8 +176,9 @@ These v1 behaviours change deliberately. Most only affect edge cases:
 | `drafts` ignore matched any path containing the text (`my-drafts-post.md` was skipped) | Matches whole folder names only |
 | Invalid frontmatter copied the raw `.md` to the output | Fails the build, naming the file |
 | A page that failed to render left partial output and exited 0 | Every failure is reported, nothing is written, and the build exits non-zero |
-| Frontmatter was read from before the first `---` anywhere in the file | Only recognised when the file starts with `---` |
+| Frontmatter was read from before the first `---` anywhere in the file | Only recognised when the file starts with `---`; an empty block (`---` `---`) is fine, and Windows line endings work |
 | `content/index/bar.md` became `/bar/` | Becomes `/index/bar/`; only a final `index` collapses |
+| A `permalink` like `../x.html` wrote outside the output folder | Fails the build |
 | A missing `layout` silently fell back to `Main` | Still falls back, with a warning |
 | Sorting by `date` crashed on pages without one | Dateless pages sort last |
 | A page outside a pagination sequence got the newest page as `prev` | Gets no links |

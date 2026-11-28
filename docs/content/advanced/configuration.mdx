@@ -11,23 +11,31 @@ menuGroup: advanced
 
 ## Overview
 
-JS.SSG allows you to override most of the default settings by using a configuration file: `config.json`
+JS.SSG allows you to override most of the default settings with a configuration file in the root of your project: `jsssg.config.js` (or `jsssg.config.ts` if you prefer TypeScript). It's used to both reset default values _and_ save global data about your site.
 
-The `config.json` file should live in the root of your project, and is used to both reset default values _and_ save global data about your site.
+The file default-exports an object, and could look something like this:
 
-The contents of your `config.json` could look something like this:
-
-```json
-{
-    "in": "src/content",
-    "out": "dist",
-    "templates": "src/templates",
-    "data": {
-        "title": "JSSSG Docs",
-        "url": "https://jsssg.org/"
+```js
+// jsssg.config.js
+export default {
+    in: "src/content",
+    out: "dist",
+    templates: "src/templates",
+    data: {
+        title: "JSSSG Docs",
+        url: "https://jsssg.org/"
     }
-}
+};
 ```
+
+Every key is optional. Anything you leave out uses its default value.
+
+<Callout title="Using config.json?">
+    Older sites may have a `config.json` file. It still works, but JS.SSG will
+    warn you about it: Netlify mistakes sites with a `config.json` for Hugo
+    projects. Move the same object into `jsssg.config.js`, after `export
+    default`.
+</Callout>
 
 ## Configuration options
 
@@ -45,7 +53,7 @@ Default: `"build"`
 
 ### `appName`
 
-If defined, `appName` will be prepended to the filename of your style files. For example, setting `appName: "my-site"` will result in `app.scss` becoming `my-site.app.css`.
+If defined, `appName` will be prepended to the filename of your stylesheets. For example, setting `appName: "my-site"` will result in `app.css` becoming `my-site.app.css`.
 
 Default: `false`
 
@@ -61,6 +69,12 @@ The path to your [image files](/getting-started-assets#optimising-and-re-sizing-
 
 Default: `"images"`
 
+### `imageSizes`
+
+The widths (in pixels) of the resized copies `--images` makes of each `.jpg` and `.png` file.
+
+Default: `[600, 400, 200, 160, 100]`
+
 ### `public`
 
 The path to your [public files](/getting-started-assets#using-the-public-folder).
@@ -69,21 +83,51 @@ Default: `"public"`
 
 ### `styles`
 
-The path to your [Sass files](/getting-started-assets#built-in-sass-compilation). Every "root" Sass file (i.e. those _not_ starting with an underscore) in this directory will be compiled to CSS and saved in the output folder. If you have a file called `app.scss` in this directory, it will be compiled to `app.css` in the output folder, but partials like `_variables.scss` will not be compiled.
+The path to your [stylesheets](/getting-started-assets#stylesheets). Every file in this directory that doesn't start with an underscore is compiled and saved in the output folder: `app.css` (or `app.scss`) becomes `app.css`, while partials like `_variables.css` are only used through imports.
 
 If you have set an [`appName`](#appname), the output file will be prepended with the name you've chosen.
 
 Default: `false`
 
+### `cssTarget`
+
+The browsers your stylesheets are compiled for, as an [esbuild target list](https://esbuild.github.io/api/#target). Modern syntax such as nesting is rewritten for browsers that don't support it.
+
+Default: `["chrome109", "edge109", "firefox115", "safari15.6", "ios15.6"]` (roughly browserslist's `defaults`)
+
+### `transformStyles`
+
+A function that receives each entry stylesheet's CSS (after Sass, if you use it) and returns CSS, or a promise of CSS. Use it to run PostCSS, Tailwind or anything else. Only available in `jsssg.config.js`/`.ts`.
+
+```js
+// jsssg.config.js
+import postcss from "postcss";
+import tailwindcss from "@tailwindcss/postcss";
+
+export default {
+    styles: "styles",
+    transformStyles: async (css, { file }) =>
+        (await postcss([tailwindcss]).process(css, { from: file })).css
+};
+```
+
+Default: none
+
+### `markdown`
+
+Remark and rehype plugins to add to the Markdown pipeline, used for `.md` and `.mdx` content and for the `markdown()` helper. See [Markdown plugins](/features/mdx/#markdown-plugins).
+
+Default: `{ remarkPlugins: [], rehypePlugins: [], highlight: true }`
+
 ### `ignore`
 
-Markdown files that contain this in their path will not be processed by JS.SSG.
+Content in a folder with this name (at any depth) will not be processed by JS.SSG.
 
 Default: `"drafts"`
 
 ### `collections`
 
-The taxonomies that JS.SSG will use when creating collections.
+The taxonomies that JS.SSG will use when creating [collections](/features/collections/).
 
 Default: `["categories", "tags"]`
 
@@ -95,7 +139,7 @@ Default: `true`
 
 ### `searchFields`
 
-An array of the frontmatter fields that will be included in `search-data.json` for each page (in addition to the main content).
+An array of the frontmatter fields that will be included in `search-data.json` for each page (in addition to the URL and main content).
 
 Default: `["title"]`
 
@@ -107,30 +151,24 @@ Default: `true`
 
 ### `sitemap`
 
-Boolean value that sets whether or not a `sitemap.xml` file is created.
+Boolean value that sets whether or not a `sitemap.xml` file is created. Every page is included apart from a `/404.html` page; add `sitemap: false` to a page's frontmatter to leave it out.
 
 Default: `true`
 
-### `clean`
-
-Boolean value that sets whether or not the output folder (`/build` by default) is deleted before building the new version.
-
-Default: `false`
-
 ## Global site data
 
-The "data" section of `config.json` is reserved for information about your site in general. This data is included in the `site` object that gets passed to all page templates (along with the `content` and `page` values).
+The "data" section of the config is reserved for information about your site in general. This data is included in the `site` object that gets passed to all page templates (along with the `content` and `page` values).
 
-The only value included by defualt is `"url"`. `data.url` has a default value of `"http://localhost:8080/"` (or whatever port you've specified in the [command arguments](/commands#--port)) but you should set this to be the final URL where your site will live.
+The only value included by default is `url`. `data.url` has a default value of `"http://localhost:8080/"` (or whatever port you've specified in the [command arguments](/commands#--port)) but you should set this to be the final URL where your site will live.
 
-```json
-// config.json
-{
-    "data": {
-        "title": "JS.SSG Docs",
-        "url": "http://jsssg.org/"
+```js
+// jsssg.config.js
+export default {
+    data: {
+        title: "JS.SSG Docs",
+        url: "https://jsssg.org/"
     }
-}
+};
 ```
 
 ```jsx
@@ -146,6 +184,6 @@ const Page = ({ content, page, site }) => (
 );
 ```
 
-Unless you declare them, JS.SSG will assume you're using the default values for `in`, `out`, and `templates`, so these are optional in your `config.json`. `data.title` and `data.url` are required, however. `title` is whatever you want to call your site, and `url` should be the URL where your site will eventually live. Don't worry if you don't have a URL yet, you can put in anything here and change it later.
+`data.title` and `data.url` should always be set: `title` is whatever you want to call your site, and `url` should be the URL where your site will eventually live. Don't worry if you don't have a URL yet, you can put in anything here and change it later. The RSS feed also uses `data.summary`, `data.author` and `data.authorEmail` when they're set.
 
 The `data` object is where you can store any and all information about your site. This object will be accessible within all your templates as the `site` prop.

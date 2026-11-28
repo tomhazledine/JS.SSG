@@ -10,68 +10,52 @@ These are the commands that you can use with JS.SSG.
 ## Basic command
 
 ```
-yarn jsssg
+npx jsssg
 ```
 
-Builds a production-ready static site in the [out](/configuration#out) directory (`/build` by default)
+Builds a production-ready static site in the [out](/configuration#out) directory (`/build` by default). If any page fails to build, every error is reported, nothing is written, and the command exits with a non-zero code.
 
 ## Optional arguments
 
+Flags are written as `--flag` or `--flag=value`. An unknown flag stops the command and lists the valid ones.
+
 ### `--serve`
 
-Running `yarn jsssg --serve` builds a production-ready static site in the [out](/configuration#out) directory, and serves it locally for preview at [http://localhost:8080/](http://localhost:8080/)
+Builds the site and serves it locally for preview at [http://localhost:8080/](http://localhost:8080/). Press `q` or Ctrl-C to stop.
 
 ### `--port`
 
-Sets the port that JS.SSG uses to serve the preview of the site.
-
-Running `yarn jsssg --serve --port=1337` builds a production-ready static site in the [out](/configuration#out) directory, and serves it locally for preview at [http://localhost:1337/](http://localhost:1337/)
+Sets the port that `--serve` uses. Running `npx jsssg --serve --port=1337` serves the site at [http://localhost:1337/](http://localhost:1337/). If the port is already in use, JS.SSG moves to the next free one and tells you. `--port=0` picks any free port.
 
 ### `--watch`
 
-Runs a build of the site, and then watches the "content" folder for changes. Rebuilds the site when any content files are changed.
+Builds the site, then rebuilds it whenever a file in your content, templates, styles or public folders changes, including templates imported by other templates. A failed rebuild prints its errors and keeps watching. Usually combined with `--serve`:
+
+```
+npx jsssg --serve --watch
+```
+
+Changes to your [configuration file](/configuration) need a restart.
+
+### `--clean`
+
+Empties the [out](/configuration#out) directory before writing the new build, so files from deleted pages don't linger. Processed images are kept (they're slow to recreate) unless `--images` is also given. Nothing is deleted if the build fails.
+
+### `--images`
+
+Also processes the images folder. See [optimising and re-sizing images](/getting-started-assets#optimising-and-re-sizing-images).
 
 ### `--verbose`
 
-Adding `--verbose` to the command will include verbose logging in the console.
-
-Normal console output:
+Prints more detail about each build: which configuration file was used, and how many pages, files, stylesheets and images were written.
 
 ```bash
-$ jsssg
-Generating static site...
-Site generated at "/build"
-✨  Done in 2.63s.
+$ npx jsssg --verbose
+Config: jsssg.config.js
+13 pages, 22 files copied, 1 stylesheet
+Site generated at "/my-site/build" in 322ms
 ```
 
-With `--verbose` appended to the command:
+### `--help` and `--version`
 
-```bash
-$ jsssg --verbose
-Generating static site...
-Getting all content file paths...
- Reading /path/to/content
-found N files
-Parsing frontmatter...
- Parsing frontmatter for /path/to/file.mdx
- etc...
-Processing pages...
-Loading templates...
- Reading /path/to/templates
-Loading vanilla JS templates...
-Loading JSX templates...
-Saving temporary template: /path/to/template.js
-Deleting temporary template: /path/to/template.js
- Writing RSS feed to /out-path/feed.xml
- Writing sitemap to /out-path/sitemap.xml
- Writing sitemap to /out-path/search-data.json
-Getting all public file paths...
- Reading /path/to/public
-found N files
- Reading /path/to/styles
- Writing css to /out-path/app.css
-Site generated at "/build"
- Writing /out-path/index.html
- etc...
-✨  Done in 2.36s.
-```
+`--help` lists every flag. `--version` prints the installed JS.SSG version.

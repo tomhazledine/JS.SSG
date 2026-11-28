@@ -15,14 +15,14 @@ Part 1 covers [working with content](/getting-started-content) and part 2 covers
 
 -   [Overview](#overview)
 -   [Using the Public Folder](#using-the-public-folder)
--   [Built-in Sass compilation](#built-in-sass-compilation)
+-   [Stylesheets](#stylesheets)
 -   [Optimising and re-sizing images](#optimising-and-re-sizing-images)
 
 ## Overview
 
 In steps 1 and 2 we saw how to convert your raw Markdown content into customised HTML using templates. The next thing to learn is how JS.SSG handles **assets** like stylesheets, client-side JS, and images. These are the things that set the look and feel of your finished website.
 
-JS.SSG can help you with [Sass compilation](#built-in-sass-compilation) and [image optimisation](#optimising-and-re-sizing-images), but you don't _have_ to use these features. JS.SSG wants to work with whatever _you're_ happiest using.
+JS.SSG can help you with [stylesheets](#stylesheets) and [image optimisation](#optimising-and-re-sizing-images), but you don't _have_ to use these features. JS.SSG wants to work with whatever _you're_ happiest using.
 
 ## Using the Public Folder
 
@@ -30,15 +30,15 @@ By default JS.SSG looks for a folder called `/public`. Anything in this folder w
 
 This gives you the power to use whatever asset pipeline you like best. As long as the final files are saved into `/public`, you can use webpack, esbuild, whatever!
 
-## Built-in Sass compilation
+## Stylesheets
 
-[Sass](https://sass-lang.com/) is such a common way to pre-compile stylesheets that JS.SSG supports Sass out-of-the-box. Save your `.scss` files into a folder called `/styles`, and JS.SSG will compile those styles into production-ready `.css` files and include them in the final build.
+Set [`styles`](/configuration#styles) in your config to the folder that holds your stylesheets (e.g. `styles: "styles"`). JS.SSG compiles every file in it that doesn't start with an underscore into a production-ready `.css` file in the final build. Underscore files are partials, only used through `@import`.
 
 ```
 ├── styles/
-|   ├── _layout.scss
-|   ├── _typography.scss
-|   └── app.scss
+|   ├── _layout.css
+|   ├── _typography.css
+|   └── app.css
 ```
 
 ...will be converted into:
@@ -47,6 +47,22 @@ This gives you the power to use whatever asset pipeline you like best. As long a
 ├── build/
 |   └── app.css
 ```
+
+Plain CSS is processed with [esbuild](https://esbuild.github.io/): local `@import`s are bundled into one file, modern syntax like nesting is rewritten for older browsers (see [`cssTarget`](/configuration#csstarget)), and the result is minified.
+
+### Sass
+
+To use [Sass](https://sass-lang.com/), name your files `.scss` and add Sass to your project:
+
+```bash
+npm install --save-dev sass
+```
+
+JS.SSG compiles them with your project's copy of Sass, then processes the result like any other CSS. If you have `.scss` files but haven't installed Sass, the build stops and tells you how to add it.
+
+### PostCSS, Tailwind and friends
+
+Use [`transformStyles`](/configuration#transformstyles) to run your own processing on each stylesheet. Or set `styles: false` and have any tool you like write its output into the [public folder](#using-the-public-folder).
 
 ## Optimising and re-sizing images
 
@@ -62,23 +78,27 @@ Images are processed when the `--images` flag is added to the `jsssg` command.
 ```
 
 ```bash
-yarn jsssg --images
+npx jsssg --images
 ```
 
 ```
 ├── build/
 |   ├── images/
 |   |   ├── hero-image-100.jpg
+|   |   ├── hero-image-160.jpg
 |   |   ├── hero-image-200.jpg
+|   |   ├── hero-image-400.jpg
 |   |   ├── hero-image-600.jpg
 |   |   └── hero-image.jpg
 ```
 
+The widths are set by [`imageSizes`](/configuration#imagesizes).
+
 <Callout title="Images are not created with every build">
     Processing images is a costly (a.k.a. *slow*) operation, and should only be
     run when new images have been added to your project. This is why images are
-    **not** processed with every build. `yarn jsssg` *will not* processes your
-    images, but `yarn jsssg --images` will.
+    **not** processed with every build. `npx jsssg` *will not* process your
+    images, but `npx jsssg --images` will.
 </Callout>
 
 ## Example before-and-after folder structure
@@ -92,8 +112,8 @@ An example of how the "raw files" might look for a simple JS.SSG site:
 ├── public/
 |   └── favicon.ico
 ├── styles/
-|   ├── _module.scss
-|   └── app.scss
+|   ├── _module.css
+|   └── app.css
 ├── images/
 |   └── hero-image.jpg
 ├── templates/
@@ -101,19 +121,19 @@ An example of how the "raw files" might look for a simple JS.SSG site:
 └── package.json
 ```
 
-The result of running `yarn jsssg --images` in that folder
+The result of running `npx jsssg --images` in that folder (with `styles: "styles"` in its config)
 
 ```
 ├── build/
 |   ├── images/
 |   |   ├── hero-image-100.jpg
-|   |   ├── hero-image-200.jpg
-|   |   ├── hero-image-600.jpg
+|   |   ├── …
 |   |   └── hero-image.jpg
 |   ├── app.css
 |   ├── favicon.ico
 |   ├── feed.xml
 |   ├── index.html
+|   ├── search-data.json
 |   └── sitemap.xml
 ```
 

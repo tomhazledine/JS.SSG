@@ -41,11 +41,11 @@ If either `tags` or `categories` are set in a page's frontmatter, that page will
 
 If `tags` and `categories` are too restrictive for your needs, you can create additional taxonomies using the [collections](/configuration/#collections) configuration value.
 
-```
-// config.json
-{
-    "collections": ["customTaxonomyOne", "customTaxonomyTwo"]
-}
+```js
+// jsssg.config.js
+export default {
+    collections: ["customTaxonomyOne", "customTaxonomyTwo"]
+};
 ```
 
 These taxonomies will then be available to use within your content's frontmatter in the same manner as `tags` and `categories` and JS.SSG will use these when creating collections.

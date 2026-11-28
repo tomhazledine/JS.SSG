@@ -3,48 +3,81 @@
         "pending": {},
         "accepted": {
             "index.html": {
-                "reason": "Meta renders the jsssg package version, which v2 changes (v1 bundle reported 0.1.14)",
+                "reason": "Docs content rewritten for v2 (T14): yarn → npx, jsssg.config.js, vanilla .js templates page reduced to a removal notice and dropped from the menu (which appears on every page), MDX/assets/commands/configuration pages updated; earlier differences (highlight.js, T10 outputs) still apply; the version is masked",
                 "masks": [
                     "<li class=\"meta__version\"><span class=\"meta__key\">Version:</span><span class=\"meta__value\">[^<]*"
-                ]
+                ],
+                "sha256": "a23f1dbb9758bea258ef698e3f5444b079daa7f90f77a58be39912d39be99014"
             },
             "app.css": {
                 "reason": "esbuild replaces cssnano + autoprefixer (SPEC §2.5): restructured/minified output and dropped obsolete prefixes; visually identical in the dev server (signed off in T13)",
                 "sha256": "537308fc8bc7dbded4364103d987c6ba80a6177080ac41cc8c06a9dc6e9d8605"
             },
             "example-master-layout/index.html": {
-                "reason": "highlight.js 11.11 (via rehype-highlight 7) marks 'default' in 'export default (…)' as hljs-title function_ instead of hljs-keyword; accepted in T9 (SPEC §2.4)",
-                "sha256": "4fffbb86128e35f9addad3f0cc7db2a29fa23ea9780484aca6dcf470f0440548"
+                "reason": "Docs content rewritten for v2 (T14): yarn → npx, jsssg.config.js, vanilla .js templates page reduced to a removal notice and dropped from the menu (which appears on every page), MDX/assets/commands/configuration pages updated; earlier differences (highlight.js, T10 outputs) still apply",
+                "sha256": "06f3930b06c9df1cc27ae2d0c962b04ba3a12de76ac56a33812a04016c4af710"
             },
             "example-menu/index.html": {
-                "reason": "highlight.js 11.11 (via rehype-highlight 7) marks 'default' in 'export default (…)' as hljs-title function_ instead of hljs-keyword; accepted in T9 (SPEC §2.4)",
-                "sha256": "6b4fdee5ae73f2c157afc4f380ee6d5f237fea6703ac81920e15fc6810f8ab4f"
+                "reason": "Docs content rewritten for v2 (T14): yarn → npx, jsssg.config.js, vanilla .js templates page reduced to a removal notice and dropped from the menu (which appears on every page), MDX/assets/commands/configuration pages updated; earlier differences (highlight.js, T10 outputs) still apply",
+                "sha256": "454be22c41a27287e7a90bd176530d524a0a4e0de248b8f69cc713600534825d"
             },
             "feature-js-templates/index.html": {
-                "reason": "highlight.js 11.11 (via rehype-highlight 7) marks 'default' in 'export default (…)' as hljs-title function_ instead of hljs-keyword; accepted in T9 (SPEC §2.4)",
-                "sha256": "0aeb5beee5847375a6bf09a1fada6349b9c42e6b0757608edf2b50bac5dd823a"
+                "reason": "Docs content rewritten for v2 (T14): yarn → npx, jsssg.config.js, vanilla .js templates page reduced to a removal notice and dropped from the menu (which appears on every page), MDX/assets/commands/configuration pages updated; earlier differences (highlight.js, T10 outputs) still apply",
+                "sha256": "a5757fbb38bafde582975950e27b281a4fd3d65bac728c9fbb55e800fba915ad"
             },
             "feature-jsx-templates/index.html": {
-                "reason": "highlight.js 11.11 (via rehype-highlight 7) marks 'default' in 'export default (…)' as hljs-title function_ instead of hljs-keyword; accepted in T9 (SPEC §2.4)",
-                "sha256": "ba2b9b2f4b198b4f190c82711fcb89bb9f897a44720bc1dee3640b241a43b67b"
+                "reason": "Docs content rewritten for v2 (T14): yarn → npx, jsssg.config.js, vanilla .js templates page reduced to a removal notice and dropped from the menu (which appears on every page), MDX/assets/commands/configuration pages updated; earlier differences (highlight.js, T10 outputs) still apply",
+                "sha256": "d25d827c4c4609faa3a7391cf1ab06857dedd6ab956dd23380a2f443c5abda6c"
             },
             "feed.xml": {
-                "reason": "Feed rebuilt per SPEC §2.7 (T10): valid XML (no <!DOCTYPE html>), no doubled slash in the feed id, empty subtitle/author omitted, entry content from v2's single render with absolute href/src and SVG removed. Same entries as v1, same order; the version is masked",
+                "reason": "Docs content rewritten for v2 (T14): yarn → npx, jsssg.config.js, vanilla .js templates page reduced to a removal notice and dropped from the menu (which appears on every page), MDX/assets/commands/configuration pages updated; earlier differences (highlight.js, T10 outputs) still apply; the version is masked",
                 "masks": [
                     "version=\"[^\"]*\"|meta__value&quot;&gt;[0-9][^&]*"
                 ],
-                "sha256": "0936c2c621afce55a34a18c3b6e4b881e5356cf22fc95d4536dca0062f2364c1"
+                "sha256": "2b135db82480f9d735e204917dce46da939418d5e9109ed52f413dbb40d27355"
             },
             "sitemap.xml": {
-                "reason": "Sitemap rebuilt per SPEC §2.7 (T10): valid XML, no doubled slashes, no build-date lastmod for undated pages; same pages as v1",
-                "sha256": "2f4a7712c98518c33016c1f736291d9257ba49728716a88302f66bf1ef01d6f1"
+                "reason": "Docs content rewritten for v2 (T14): yarn → npx, jsssg.config.js, vanilla .js templates page reduced to a removal notice and dropped from the menu (which appears on every page), MDX/assets/commands/configuration pages updated; earlier differences (highlight.js, T10 outputs) still apply",
+                "sha256": "e3974c12e71cbdbe49b0157cb4ecc4d4e50f49f3dab3fb8bb1a55e09a635ca5a"
             },
             "search-data.json": {
-                "reason": "Search index per SPEC §2.7 (T10): same entries and shape; content is the render's text with breaks between block elements, so words no longer run together across tags; the version is masked",
+                "reason": "Docs content rewritten for v2 (T14): yarn → npx, jsssg.config.js, vanilla .js templates page reduced to a removal notice and dropped from the menu (which appears on every page), MDX/assets/commands/configuration pages updated; earlier differences (highlight.js, T10 outputs) still apply; the version is masked",
                 "masks": [
                     "Version: [0-9][^\"]*"
                 ],
-                "sha256": "057b2ad283a2d70c3a9c57676d8943c7ec23423638a63f414fa606272a387c19"
+                "sha256": "819fb3e94e019c85d6d8cf1ff6c2336f7067f3bb00bc4cd2f192782e0bcbf4cb"
+            },
+            "commands/index.html": {
+                "reason": "Docs content rewritten for v2 (T14): yarn → npx, jsssg.config.js, vanilla .js templates page reduced to a removal notice and dropped from the menu (which appears on every page), MDX/assets/commands/configuration pages updated; earlier differences (highlight.js, T10 outputs) still apply",
+                "sha256": "c2976529a30d86b2f2421e344dd74fcbcf3fe28e0574fbb17c09bdd16d48b74f"
+            },
+            "configuration/index.html": {
+                "reason": "Docs content rewritten for v2 (T14): yarn → npx, jsssg.config.js, vanilla .js templates page reduced to a removal notice and dropped from the menu (which appears on every page), MDX/assets/commands/configuration pages updated; earlier differences (highlight.js, T10 outputs) still apply",
+                "sha256": "52269d6e6050b57d26f1f93adad0d088f2d9acc73eb0cdff690b710939c903dc"
+            },
+            "features/collections/index.html": {
+                "reason": "Docs content rewritten for v2 (T14): yarn → npx, jsssg.config.js, vanilla .js templates page reduced to a removal notice and dropped from the menu (which appears on every page), MDX/assets/commands/configuration pages updated; earlier differences (highlight.js, T10 outputs) still apply",
+                "sha256": "3cccd149cc6a8f843a78944aed30bae27a76d40b9e3d50b91290187778ae6589"
+            },
+            "features/mdx/index.html": {
+                "reason": "Docs content rewritten for v2 (T14): yarn → npx, jsssg.config.js, vanilla .js templates page reduced to a removal notice and dropped from the menu (which appears on every page), MDX/assets/commands/configuration pages updated; earlier differences (highlight.js, T10 outputs) still apply",
+                "sha256": "60ad3e80e56312c117c430f0b801c9d53884f9ac3b4eca839d50fe1907057464"
+            },
+            "getting-started-assets/index.html": {
+                "reason": "Docs content rewritten for v2 (T14): yarn → npx, jsssg.config.js, vanilla .js templates page reduced to a removal notice and dropped from the menu (which appears on every page), MDX/assets/commands/configuration pages updated; earlier differences (highlight.js, T10 outputs) still apply",
+                "sha256": "c6b37336331f1842eceb83f96b96e2521e2da449458c302868ecdc58595bec01"
+            },
+            "getting-started-content/index.html": {
+                "reason": "Docs content rewritten for v2 (T14): yarn → npx, jsssg.config.js, vanilla .js templates page reduced to a removal notice and dropped from the menu (which appears on every page), MDX/assets/commands/configuration pages updated; earlier differences (highlight.js, T10 outputs) still apply",
+                "sha256": "5b5c183bca23848cbc23209918ec546580b7e684bfbbc3af98d07342a2ab213b"
+            },
+            "getting-started-templates/index.html": {
+                "reason": "Docs content rewritten for v2 (T14): yarn → npx, jsssg.config.js, vanilla .js templates page reduced to a removal notice and dropped from the menu (which appears on every page), MDX/assets/commands/configuration pages updated; earlier differences (highlight.js, T10 outputs) still apply",
+                "sha256": "8ef0a7b662997a559a6009815def09f5922146d39b6f7c72bb1b5a0f1ff6aedd"
+            },
+            "manifesto/index.html": {
+                "reason": "Docs content rewritten for v2 (T14): yarn → npx, jsssg.config.js, vanilla .js templates page reduced to a removal notice and dropped from the menu (which appears on every page), MDX/assets/commands/configuration pages updated; earlier differences (highlight.js, T10 outputs) still apply",
+                "sha256": "b5bd3062d4cc7ff94a2629d37f530b47c6c49dfce350a36ca91760204faff2ad"
             }
         }
     },

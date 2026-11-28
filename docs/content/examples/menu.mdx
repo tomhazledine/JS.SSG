@@ -23,7 +23,7 @@ We're also including the URL for the page being rendered as prop called `current
 
 ```jsx
 // SimpleLayout.jsx
-import Menu from "./Menu.js";
+import Menu from "./Menu.jsx";
 
 export default ({ content, page, site }) => (
     <html lang="en">
@@ -38,8 +38,6 @@ export default ({ content, page, site }) => (
     </html>
 );
 ```
-
-<Callout message="For these examples we're using [JSX templates](/feature-jsx-templates), but the same priciples apply to vanilla [JS templates](/feature-js-templates). The only change required would be to refactor JSX syntax into pure JS template strings (for example `return <h1>{title}</h1>;` would become `` return `<h1>${title}</h1>`; ``)." />
 
 ## The Menu component
 
@@ -98,7 +96,7 @@ You can always hard-code the menu in your template, and only rely on dynamic pro
 
 ```jsx
 // SimpleLayout.jsx
-import Menu from "./Menu.js";
+import Menu from "./Menu.jsx";
 
 export default ({ content, page, site }) => {
     const menuPages = [
@@ -156,7 +154,7 @@ const menuItems = pages
 
 ### Using collections
 
-The `site.allPages` value returns all the pages in the project, but there are alternative values that could be used. All [collections](/features/taxonomies) (tags, categories, and custom taxonomies) create a list of pages that can be used for a menu. These are accessed through the `site.collections.pages` value.
+The `site.allPages` value returns all the pages in the project, but there are alternative values that could be used. All [collections](/features/collections/) (tags, categories, and custom taxonomies) create a list of pages that can be used for a menu. These are accessed through the `site.collections.pages` value.
 
 For example, you could add a tag called `menu` to the pages you want to include in your menu.
 

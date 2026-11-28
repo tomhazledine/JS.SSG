@@ -178,9 +178,10 @@ Zero-dep `node:http` static server (index.html resolution, content types), watch
 
 ### T14: Finish MIGRATION.md + publish `2.0.0-rc.1` — S
 
-- [ ] Guide covers every §2.2/§2.3/§2.4 change with before/after
-- [ ] Docs site content updated for v2 (vanilla `.js` templates page, MDX syntax notes): a normal content change made after golden parity is proven
+- [x] Guide covers every §2.2/§2.3/§2.4 change with before/after
+- [x] Docs site content updated for v2 (vanilla `.js` templates page, MDX syntax notes): a normal content change made after golden parity is proven
 - [ ] `pnpm release` publishes under the `next` dist-tag (so `latest` stays on v1)
+- Notes: MIGRATION.md gained a checklist and the missing spec items (dropped `mdx`/`args`/`config` exports and the new types, `import` in MDX, empty/CRLF frontmatter, permalinks outside the output dir); its intro now matches SPEC §2.1 (output follows tool defaults). Docs: `yarn` → `npx`/`npm install`, `jsssg.config.js` everywhere, configuration page lists every v2 key (`imageSizes`, `cssTarget`, `transformStyles`, `markdown`) and drops the bogus `clean` key, commands page rewritten (strict flags, `--clean`, `--help`, `--verbose` output), MDX page rewritten for MDX 3 (imports and inline expressions now work) with a Markdown plugins section, assets page: plain CSS default, Sass opt-in, `transformStyles`; `feature-js-templates` kept at its URL as a short removal notice (out of the menu, sitemap and search). Fixed two links broken since v1 (`/feature-mdx`, `/features/taxonomies`). Every `docs` page re-accepted in golden (the menu changed on all of them). `pnpm release` = typecheck + test + `pnpm publish --tag next --publish-branch v2`; the package ships `bin/`, `dist/` and README (131 files, 51 kB). `docs:publish` deploys jsssg.org to production: hold until 2.0.0 is `latest`, so the site doesn't document v2 while npm installs v1.
 
 ### T15: Migrate tomhazledine.com — M
 

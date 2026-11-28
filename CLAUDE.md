@@ -25,6 +25,7 @@ pnpm test:golden      # build docs + example, diff against v1 fixtures (tests/go
 pnpm typecheck        # tsc over src/ and tests/ (Vitest doesn't typecheck)
 pnpm docs:build       # build the docs site
 pnpm example:build    # build the example site
+pnpm release          # typecheck + test, then publish jsssg to npm under `next` (bump jsssg/package.json first)
 pnpm clean            # remove node_modules and build outputs
 ```
 
