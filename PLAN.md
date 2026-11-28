@@ -160,8 +160,9 @@ Config resolution order (`jsssg.config.ts` → `jsssg.config.js` → `config.jso
 
 ### Checkpoint 2
 
-- [ ] `pnpm test:golden` passes for `docs` and `example` (zero diffs or every diff accepted with a note)
-- [ ] `pnpm example:build && pnpm docs:build` pass from a clean checkout
+- [x] `pnpm test:golden` passes for `docs` and `example` (zero diffs or every diff accepted with a note)
+- [x] `pnpm example:build && pnpm docs:build` pass from a clean checkout
+- Notes (2026-11-28): verified on a fresh clone of `v2` at `a0d614b`: `pnpm install --frozen-lockfile` compiles jsssg (new `prepare` script; before it, a fresh checkout had no `dist/` and both site builds failed), both sites build, and the full suite passes (160 tests, golden included).
 
 ## Phase 3: Dev loop
 
