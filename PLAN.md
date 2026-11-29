@@ -201,9 +201,11 @@ From the outputs redesign (T10, SPEC §2.7):
 
 - **Sitemap now lists `excludeFromCollections` pages** (v1 skipped them). The 14 archive pages joining is a gain. Add `sitemap: false` to pages that shouldn't be indexed: `search.md`, `newsletter/pending.md`, `newsletter/success.mdx`, `podcasts-for-nerds/pending.md`, `podcasts-for-nerds/success.md` (`404.md` is left out automatically). Decide on `newsletter/index.md` and `articles/2021-01-17-adding-rss.md` (both `excludeFromCollections`).
 - **Search text** separates words across block elements, which should improve matches in `assets/js/search/`; the file's shape is unchanged.
-- [ ] Site builds on the rc with only accepted diffs
+- [x] Site builds on the rc with only accepted diffs
 - [ ] Deployed and live for a soak period
 - [ ] Any gaps found are fed back into MIGRATION.md
+
+Progress (2026-11-29): migrated on the blog's `jsssg-v2` branch against rc.1; no jsssg bugs found. Every diff against `.v1-golden` is fixed in content or accepted. Corrections to the lists above: implicit figures were 10 images in 5 posts (no `first-post`); `adding-rss.md` isn't `excludeFromCollections` (stays in the sitemap, as does `newsletter/index.md`); `required` kept as a real boolean. Extra content fixes the spike missed: a doubled `<p><p>` (voronoi post), a caption split into three paragraphs (known-pleasures), and a bare `<html>` in dark-mode that browsers dropped (in v1 too). The one remaining reported diff (stacked-sparklines `data-caption-html`) is a `diff.mjs` false positive: its tag splitter stops at a `>` inside an attribute value; the output is valid. Open: the 34 repeated Sass deprecation lines per build (3 deprecations × 12 entry stylesheets).
 
 ### T16: Tag `2.0.0` — XS
 

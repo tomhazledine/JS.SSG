@@ -143,7 +143,12 @@ In MDX 3, text placed on its own line inside a JSX element is parsed as a block,
 </figcaption>
 ```
 
-renders `<figcaption><p>A caption</p></figcaption>`. Keep the text on the same line as the tags (`<figcaption>A caption</figcaption>`) to avoid the wrapper. Relatedly, an element on its own line (e.g. a custom element like `<stacked-sparklines>`) is no longer wrapped in a `<p>`.
+renders `<figcaption><p>A caption</p></figcaption>`. Keep the text on the same line as the tags (`<figcaption>A caption</figcaption>`) to avoid the wrapper. Two cases look broken rather than just different, so check for them:
+
+- **An explicit `<p>` with its text on separate lines** renders as `<p><p>…</p></p>`, which browsers split into an empty paragraph plus the real one. Drop the `<p>` tags and let MDX make the paragraph, or keep the text on the tag's line.
+- **Text and elements on separate lines** each become their own block, so a caption written as `(`, `<a>…</a>`, `, 1979)` on three lines renders as three paragraphs. Put inline content on one line.
+
+Relatedly, an element on its own line (e.g. a custom element like `<stacked-sparklines>`) is no longer wrapped in a `<p>`.
 
 ### GFM
 
