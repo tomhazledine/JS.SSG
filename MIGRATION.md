@@ -196,7 +196,7 @@ These v1 behaviours change deliberately. Most only affect edge cases:
 v1 ran every site's styles through Sass, autoprefixer and cssnano. v2 processes **plain CSS with esbuild** by default and makes **Sass opt-in**.
 
 - **Entry points haven't changed.** Non-`_` files in your `styles` folder become `{appName.}name.css`; `_` files are partials.
-- **Using `.scss`?** Add `sass` to your site's devDependencies (`pnpm add -D sass`). Without it, the build stops and tells you to.
+- **Using `.scss`?** Add `sass` to your site's devDependencies (`pnpm add -D sass`). Without it, the build stops and tells you to. On pnpm 11, Sass's optional `@parcel/watcher` dependency has a build script that pnpm won't run unapproved, and it fails the install over it (on CI too). jsssg doesn't need it (it only powers Sass's own `--watch`), so deny it in `pnpm-workspace.yaml`: `allowBuilds: { '@parcel/watcher': false }`. Check the value pnpm writes there for you: it's a placeholder until you set it.
 - **Plain `.css`**: local `@import`s are bundled, nesting and other modern syntax are lowered for older browsers, and the result is minified. Set `cssTarget` to change which browsers are targeted.
 - **PostCSS, Tailwind, etc.**: use `transformStyles` in `jsssg.config.js`/`.ts` to run your own processing on each entry stylesheet, or set `styles: false` and have your own tool write into `public/`.
 - **Expect different CSS bytes.** esbuild's minifier differs from cssnano (it keeps declaration order and doesn't merge rules), and it adds fewer vendor prefixes than autoprefixer did. Check the result visually.

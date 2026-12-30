@@ -212,6 +212,8 @@ Progress (2026-11-29): migrated on the blog's `jsssg-v2` branch against rc.1; no
 - [ ] tomhazledine.com live on the latest rc
 - [ ] Full test suite + golden pass; `jsssg/v1/` is gone; promote to `latest`
 - [ ] Retire the v1 golden fixtures, `accepted.json` and the golden test (SPEC §7): v2's own tests cover behavior from here
+- [ ] `pnpm docs:publish` straight after `latest` is promoted, not before: the docs tell people to `npm install jsssg`, which must give v2
+- [ ] Smoke-test jsssg.org: the getting-started steps work in a fresh directory against the published package
 
 ## Phase 5: 2.x follow-ons (after stable)
 
