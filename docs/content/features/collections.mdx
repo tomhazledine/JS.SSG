@@ -33,7 +33,7 @@ Ullamco tempor ad dolore ad consequat sint nulla et dolore proident elit nostrud
 
 <Callout message="`tags` and `categories` (and custom taxonomies) can accept either a single string value or an array of strings. Both `tags: foo` and `tags: [ foo, bar]` are valid." />
 
-If either `tags` or `categories` are set in a page's frontmatter, that page will be added to the relevant "collection" when JS.SSG compiles your site. You can use these collections within template files (to create menus, lists of posts, index pages, etc.) by accessing the `site.collections` object. See [The collections object section of this page](#the-collections-object) for more details.
+If either `tags` or `categories` are set in a page's frontmatter, that page will be added to the relevant "collection" when JS.SSG compiles your site (unless the page is marked `excludeFromCollections: true`). You can use these collections within template files (to create menus, lists of posts, index pages, etc.) by accessing the `site.collections` object. See [The collections object section of this page](#the-collections-object) for more details.
 
 ---
 

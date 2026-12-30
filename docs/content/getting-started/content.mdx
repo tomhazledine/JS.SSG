@@ -79,6 +79,23 @@ And your project's folder should look something like this:
     metadata like the title and version.
 </Callout>
 
+### Frontmatter
+
+Each file's URL follows its place in the content folder: `blog/my-first-blog-post.mdx` becomes `/blog/my-first-blog-post/`, and an `index` file takes its folder's URL. Frontmatter can change that, and a few other values tell JS.SSG how to treat the page:
+
+| Key                      | What it does                                                                                                                                                                                                                         |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `title`                  | The page title. Used by the RSS feed and the search index.                                                                                                                                                                           |
+| `layout`                 | The [template](/getting-started-templates) to render the page with, e.g. `layout: Article`. Without one, JS.SSG uses a template called `Main`, or a plain built-in page if there isn't one.                                          |
+| `permalink`              | Sets the page's URL instead. `permalink: about` is served at `/about/`. A permalink with a file extension is used as the exact output path, e.g. `permalink: /404.html`.                                                             |
+| `date`                   | The publish date, as `YYYY-MM-DD`. Dated pages appear in the RSS feed, are sorted newest first in collections, and get [`page.pagination`](/feature-jsx-templates#pagination) links.                                                 |
+| `tags`, `categories`     | Put the page into [collections](/features/collections/).                                                                                                                                                                             |
+| `excludeFromCollections` | `true` marks a standalone page, like an about or contact page. It's left out of collections, `site.posts` and the RSS feed, and listed in `site.pages` instead. It still gets built, and it's still in the sitemap and search index. |
+| `hideFromSearch`         | `true` leaves the page out of `search-data.json`.                                                                                                                                                                                    |
+| `sitemap`                | `false` leaves the page out of `sitemap.xml`, e.g. for a "thanks for signing up" page. A `/404.html` page is always left out.                                                                                                        |
+
+Any other frontmatter is passed to your templates as part of the `page` object.
+
 ## Installing JS.SSG
 
 JS.SSG needs Node 24 or later. Install it with your package manager of choice:

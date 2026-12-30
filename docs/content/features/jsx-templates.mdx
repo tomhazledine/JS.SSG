@@ -13,7 +13,8 @@ menuPriority: 1
 3. [Creating (and naming) new templates](#creating-and-naming-new-templates)
 4. [Layouts vs. Components](#layouts-vs-components)
 5. [Layouts](#layouts)
-6. [Components](#components)
+6. [Pagination](#pagination)
+7. [Components](#components)
 
 ## What is a template?
 
@@ -85,7 +86,7 @@ Plain `.js` and `.ts` files are never templates, so they're the place for helper
 
 ### TypeScript and npm packages
 
-Templates can be written in TypeScript (`.tsx`), and can import `.ts` files and npm packages installed in your project. JS.SSG exports types for template props:
+Templates can be written in TypeScript (`.tsx`), and can import `.ts` files and npm packages installed in your project. JS.SSG exports types for template props (`PageProps`, `Page`, `Site`, `Pagination`), and its own `version` (`import { version } from "jsssg"`), handy for a "built with" footer:
 
 ```tsx
 // Article.tsx
@@ -114,8 +115,24 @@ All JS.SSG template files are components that can be used throughout your code: 
 Layout templates always have access to the same three props: `content`, `page`, and `site`:
 
 -   `content`: this is the content of the page. It has already been converted to HTML from raw markdown (including any MDX components if they have been used in the page).
--   `page` - an object containing all the frontmatter from the Markdown file for the specific page that is being rendered.
--   `site` - an object containing metadata about the site as a whole (root url, site title, etc.). See the [page about global site data configuration](configuration/#global-site-data) for more detail about how to add data to the `site` object.
+-   `page` - an object containing all the [frontmatter](/getting-started-content#frontmatter) from the Markdown file for the specific page that is being rendered, plus its `url` and its [`pagination`](#pagination) links.
+-   `site` - an object containing metadata about the site as a whole (root url, site title, etc.). See the [page about global site data configuration](/configuration/#global-site-data) for more detail about how to add data to the `site` object. Alongside that data, `site` lists the site's pages:
+    -   `site.allPages`: every page.
+    -   `site.posts`: every page that isn't marked `excludeFromCollections`, sorted by file path.
+    -   `site.pages`: the standalone pages marked `excludeFromCollections`, like an about page.
+    -   `site.collections`: pages grouped by tag and category, newest first (see [collections](/features/collections/)).
+
+Each page in those lists is an object with the page's `url`, its `frontmatter`, and its raw `markdown`. So to list your posts with links:
+
+```jsx
+<ul>
+    {site.posts.map(post => (
+        <li key={post.url}>
+            <a href={post.url}>{post.frontmatter.title}</a>
+        </li>
+    ))}
+</ul>
+```
 
 Because layout templates are intented to contain an entire page of HTML, they should include the HTML tags required for a full web page (`<html>`, `<body>`, etc.). You can, of course, break these out into separate component files to keep your code neater (e.g. `<Header>`,`<Menu>`, etc...).
 
@@ -147,6 +164,26 @@ export default ({ content, page, site }) => {
     as `content` to the template, so wrapping it in `dangerouslySetInnerHTML`
     ensures that HTML is rendered correctly in the final file.
 </Callout>
+
+### Pagination
+
+Pages with a `date` get "next" and "previous" links in `page.pagination`. `page.pagination.all` steps through every dated post, and each tag or category the page has gets links of its own, e.g. `page.pagination.tags.recipes` steps through the dated posts tagged `recipes`. `next` is the next newer post and `prev` the next older one; each is a page object (`url`, `frontmatter`), or `false` at either end. For pages without a `date`, `page.pagination` is `false`.
+
+```jsx
+// PostNav.jsx
+export default ({ pagination }) => {
+    if (!pagination) return null;
+    const { next, prev } = pagination.all;
+    return (
+        <nav>
+            {prev && <a href={prev.url}>← {prev.frontmatter.title}</a>}
+            {next && <a href={next.url}>{next.frontmatter.title} →</a>}
+        </nav>
+    );
+};
+```
+
+Use it in a layout as `<PostNav pagination={page.pagination} />`.
 
 ### Components
 
