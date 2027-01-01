@@ -219,9 +219,10 @@ Progress (2026-11-29): migrated on the blog's `jsssg-v2` branch against rc.1; no
 
 Each is a separate spec addendum → plan, built on the T6 side-channel:
 
-- 2.1 Islands (opt-in Preact hydration)
-- 2.2 `<Image>` component (supersedes `--images`)
-- 2.3 Pagefind search (opt-in)
+- 2.1 CSS Modules (`import styles from "./Card.module.css"` in templates and MDX). Spec'd in SPEC §2.8 (decisions signed off 2027-01-01): readable `[File]_[class]` names with unique filenames; per-page CSS for the components that rendered on each page (tracked through a per-module JSX runtime), inlined up to 4 KB per module and linked above; `transformStyles` after scoping. Asked for by tomhazledine.com, not needed for its SCSS → CSS move.
+- 2.2 Islands (opt-in Preact hydration)
+- 2.3 `<Image>` component (supersedes `--images`)
+- 2.4 Pagefind search (opt-in)
 
 ## Risks
 
