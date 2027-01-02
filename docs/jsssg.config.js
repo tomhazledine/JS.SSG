@@ -2,11 +2,11 @@ export default {
     styles: "scss",
     data: {
         title: "JS.SSG",
-        url: "https://docs.jsssg.com/",
+        url: "https://jsssg.org/",
         latest: {
-            version: "0.1.3",
-            released: "2022-12-14",
-            github: "https://github.com/tomhazledine/SSG/tree/main/jsssg",
+            version: "2.0.0",
+            released: "2027-01-02",
+            github: "https://github.com/tomhazledine/JS.SSG",
             npm: "https://www.npmjs.com/package/jsssg"
         }
     }

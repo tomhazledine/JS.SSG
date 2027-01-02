@@ -203,7 +203,7 @@ pnpm docs:dev       # serve docs at :1337 with watch (uses local jsssg via works
 pnpm docs:build     # build the docs site
 pnpm example:dev    # serve example at :1337 with watch
 pnpm example:build  # build the example site
-pnpm release        # typecheck + test, then publish jsssg under the `next` dist-tag (bump the version first; workspace:* handles linking)
+pnpm release        # typecheck + test, then publish jsssg as `latest` (bump the version first; workspace:* handles linking). For a prerelease, run `npm publish --tag next` in jsssg/ instead
 ```
 
 ## 6. Code style

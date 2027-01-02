@@ -215,9 +215,9 @@ Progress (2026-11-29): migrated on the blog's `jsssg-v2` branch against rc.1; no
     - [x] Package README (the npm page): what v2 is, Node 24+, quick start, a prominent "Upgrading from 0.1.x" link
     - [x] Install line says `jsssg@2`, not the rc-era `jsssg@next`
     - [ ] A pointer for v1 users who stay put: jsssg.org will only document v2, so the guide links to the 0.1.15 package and a `v0.1.15` tag (pushed at `8320f8a`, the published source)
-    - [ ] Docs config `data.latest` says 2.0.0 and its release date (the home page shows it)
+    - [x] Docs config `data.latest` says 2.0.0 and its release date (the home page shows it). Also fixed `data.url`: it was `https://docs.jsssg.com/`, a dead domain, so jsssg.org's sitemap and feed linked nowhere; now `https://jsssg.org/`
     - [ ] GitHub release for `v2.0.0`: the breaking changes in brief, linking to the guide
-- [ ] Full test suite passes (`jsssg/v1/` is already gone); promote to `latest`
+- [ ] Full test suite passes (`jsssg/v1/` is already gone); promote to `latest`. Prepared 2027-01-02: version 2.0.0, `pnpm release` publishes as `latest` (no `--tag next`); tests pass and the packed tarball installs and builds a fresh site
 - [x] Retire the v1 golden fixtures, `accepted.json` and the golden test (SPEC §7): v2's own tests cover behavior from here. Done 2027-01-02, after the blog migrated with only accepted diffs. At retirement it had drifted: the 2026→2027 rollover in `example/mdx-post` and unaccepted docs edits. `tests/consumers.test.ts` keeps building `docs` and `example` in the suite.
 - [x] Root `README.md` (the GitHub page) describes v2 and the repo, not v1's 2022 roadmap
 - [ ] `pnpm docs:publish` straight after `latest` is promoted, not before: the docs tell people to `npm install jsssg`, which must give v2

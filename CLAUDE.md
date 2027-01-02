@@ -10,7 +10,7 @@ JS.SSG (`jsssg`) — an opinionated static site generator published to npm. pnpm
 - `docs/` — documentation site (jsssg.org), built *with* jsssg
 - `example/` — test/demo site, also built with jsssg
 
-**The `v2` branch is mid-rewrite** — see `SPEC.md` (the contract) and `PLAN.md` (task order and status). Every v1 module has been ported; v1 survives only in git history (the golden fixtures that compared against it were retired once tomhazledine.com migrated). **Defaults over parity** (SPEC §2.1, PLAN principle 8): content must keep working, but output follows the tools' defaults; matching v1's output is never a reason on its own to keep a quirk.
+**This is v2** (2.0.0, a rewrite of v1): `SPEC.md` is the contract and `PLAN.md` tracks the work, including 2.x follow-ons. v1 survives only in git history (the golden fixtures that compared against it were retired once tomhazledine.com migrated). **Defaults over parity** (SPEC §2.1, PLAN principle 8): content must keep working, but output follows the tools' defaults; matching v1's output is never a reason on its own to keep a quirk.
 
 ## Commands
 
@@ -24,7 +24,7 @@ pnpm test:unit        # vitest, unit tests only
 pnpm typecheck        # tsc over src/ and tests/ (Vitest doesn't typecheck)
 pnpm docs:build       # build the docs site
 pnpm example:build    # build the example site
-pnpm release          # typecheck + test, then publish jsssg to npm under `next` (bump jsssg/package.json first)
+pnpm release          # typecheck + test, then publish jsssg to npm as `latest` (bump jsssg/package.json first)
 pnpm clean            # remove node_modules and build outputs
 ```
 
