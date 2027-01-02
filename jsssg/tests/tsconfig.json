@@ -4,6 +4,5 @@
         "noEmit": true,
         "rootDir": ".."
     },
-    "include": ["../src", "**/*.ts", "../vitest.config.ts"],
-    "exclude": ["golden"]
+    "include": ["../src", "**/*.ts", "../vitest.config.ts"]
 }

@@ -210,8 +210,16 @@ Progress (2026-11-29): migrated on the blog's `jsssg-v2` branch against rc.1; no
 ### T16: Tag `2.0.0` — XS
 
 - [ ] tomhazledine.com live on the latest rc
-- [ ] Full test suite + golden pass; `jsssg/v1/` is gone; promote to `latest`
-- [ ] Retire the v1 golden fixtures, `accepted.json` and the golden test (SPEC §7): v2's own tests cover behavior from here
+- [ ] Upgrade path findable by anyone who meets v2 through npm, before promoting to `latest` (existing sites on `^0.1.15` can't jump to 2.0.0 by themselves, since a caret on 0.x stays within 0.1.x; the people at risk are fresh installs, `jsssg@latest`, and readers of the npm page or jsssg.org):
+    - [x] Migration guide on jsssg.org (`docs/content/migrating.mdx`, `/migrating-from-v1/`), linked from the home page and getting-started; `MIGRATION.md` becomes a pointer to it
+    - [x] Package README (the npm page): what v2 is, Node 24+, quick start, a prominent "Upgrading from 0.1.x" link
+    - [x] Install line says `jsssg@2`, not the rc-era `jsssg@next`
+    - [ ] A pointer for v1 users who stay put: jsssg.org will only document v2, so the guide links to the 0.1.15 package and a `v0.1.15` tag (pushed at `8320f8a`, the published source)
+    - [ ] Docs config `data.latest` says 2.0.0 and its release date (the home page shows it)
+    - [ ] GitHub release for `v2.0.0`: the breaking changes in brief, linking to the guide
+- [ ] Full test suite passes (`jsssg/v1/` is already gone); promote to `latest`
+- [x] Retire the v1 golden fixtures, `accepted.json` and the golden test (SPEC §7): v2's own tests cover behavior from here. Done 2027-01-02, after the blog migrated with only accepted diffs. At retirement it had drifted: the 2026→2027 rollover in `example/mdx-post` and unaccepted docs edits. `tests/consumers.test.ts` keeps building `docs` and `example` in the suite.
+- [x] Root `README.md` (the GitHub page) describes v2 and the repo, not v1's 2022 roadmap
 - [ ] `pnpm docs:publish` straight after `latest` is promoted, not before: the docs tell people to `npm install jsssg`, which must give v2
 - [ ] Smoke-test jsssg.org: the getting-started steps work in a fresh directory against the published package
 

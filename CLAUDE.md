@@ -10,7 +10,7 @@ JS.SSG (`jsssg`) — an opinionated static site generator published to npm. pnpm
 - `docs/` — documentation site (jsssg.org), built *with* jsssg
 - `example/` — test/demo site, also built with jsssg
 
-**The `v2` branch is mid-rewrite** — see `SPEC.md` (the contract) and `PLAN.md` (task order and status). Every v1 module has been ported; v1 survives only in git history and as the golden fixtures. **Defaults over parity** (SPEC §2.1, PLAN principle 8): content must keep working, but output follows the tools' defaults; matching v1's output is never a reason on its own to keep a quirk.
+**The `v2` branch is mid-rewrite** — see `SPEC.md` (the contract) and `PLAN.md` (task order and status). Every v1 module has been ported; v1 survives only in git history (the golden fixtures that compared against it were retired once tomhazledine.com migrated). **Defaults over parity** (SPEC §2.1, PLAN principle 8): content must keep working, but output follows the tools' defaults; matching v1's output is never a reason on its own to keep a quirk.
 
 ## Commands
 
@@ -21,7 +21,6 @@ pnpm build            # tsc-compile jsssg/src → jsssg/dist
 pnpm dev              # tsc --watch
 pnpm test             # vitest (all tests)
 pnpm test:unit        # vitest, unit tests only
-pnpm test:golden      # build docs + example, diff against v1 fixtures (tests/golden/accepted.json)
 pnpm typecheck        # tsc over src/ and tests/ (Vitest doesn't typecheck)
 pnpm docs:build       # build the docs site
 pnpm example:build    # build the example site
@@ -33,7 +32,7 @@ Formatting follows `.prettierrc` (4-space indent, no trailing commas, `arrowPare
 
 **Testing anything that goes through the module loader** (`src/loader/`): Vitest's module runner bypasses Node's `registerHooks`, so those tests run scenarios in a child `node` process via `tests/support/node-script.ts`, importing `src/` directly (Node 24 runs the erasable-syntax TS as-is).
 
-**v1 no longer builds in-repo** (see branch rules in `PLAN.md`): the yarn → pnpm switch re-resolved dependencies (`pnpm import` ignores yarn.lock versions), and v1's esbuild bundle breaks on the newer `browserslist`. The v1 reference is the published `jsssg@0.1.15` bundle, captured in `jsssg/tests/golden/` (see its README for capture and diff commands).
+**v1 no longer builds in-repo** (see branch rules in `PLAN.md`): the yarn → pnpm switch re-resolved dependencies (`pnpm import` ignores yarn.lock versions), and v1's esbuild bundle breaks on the newer `browserslist`. The v1 reference is the published `jsssg@0.1.15` bundle (source at `8320f8a`).
 
 **Consumer linking**: `docs` and `example` depend on `jsssg: workspace:*`, so they always link the local package. pnpm only creates the `jsssg` bin link if the bin target exists at install time.
 

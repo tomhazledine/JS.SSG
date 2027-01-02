@@ -180,12 +180,12 @@ Templates and MDX can `import styles from "./Card.module.css"` to scope componen
 /                       pnpm workspace root (pnpm-workspace.yaml, .prettierrc)
 ├── jsssg/              the package (TypeScript src/ → dist/)
 │   ├── src/            cli.ts, build.ts, config.ts, content/, render/, loader/, outputs/ (rss, sitemap, search), assets/ (styles, images, public), server/, watch/
-│   ├── tests/          unit + integration; tests/golden/ = v1-captured fixtures
+│   ├── tests/          unit + integration (incl. building docs and example)
 │   ├── v1/             read-only v1 source, shrinking as modules are ported; removed before 2.0.0
 │   └── package.json    jsssg@2.0.0, type: module, bin → dist/cli.js
 ├── docs/               reference consumer (jsssg: workspace:*), content frozen, templates migrated
 ├── example/            reference consumer, same treatment
-└── SPEC.md, CLAUDE.md, MIGRATION.md (template-author guide, written during implementation)
+└── SPEC.md, CLAUDE.md, MIGRATION.md (pointer to the upgrade guide, docs/content/migrating.mdx)
 ```
 
 Exact module boundaries inside `src/` are the implementer's call; the constraint is no circular imports and no module-level state.
@@ -196,9 +196,8 @@ Root scripts (pnpm):
 
 ```sh
 pnpm build          # tsc-compile the jsssg package
-pnpm test           # unit + golden-master integration tests
+pnpm test           # unit + integration tests, including building docs and example
 pnpm test:unit      # unit tests only (vitest)
-pnpm test:golden    # build example+docs with local jsssg, diff against golden fixtures
 pnpm dev            # tsc --watch the package
 pnpm docs:dev       # serve docs at :1337 with watch (uses local jsssg via workspace link)
 pnpm docs:build     # build the docs site
@@ -219,18 +218,18 @@ pnpm release        # typecheck + test, then publish jsssg under the `next` dist
 
 **Golden masters first (before any v2 code).** Build `docs` and `example` with published v1 (`jsssg@0.1.15`), commit the raw output as `jsssg/tests/golden/` (normalization happens at compare time, so refining it never requires regenerating fixtures). The integration suite builds both sites with the local v2 and diffs against the fixtures. HTML comparison normalizes insignificant whitespace; feed/sitemap/search compared structurally.
 
-**The golden diff is a report, not a target** (amended 2026-11-28). Each diff is triaged as a v2 bug (fix it), or a change that follows from §2 (accept it with a note). A diff is never fixed by reproducing v1's output when v1 was wrong or when a tool's default differs (§2.1). The golden fixtures and `accepted.json` are retired at 2.0.0 (T16); v2's own tests cover behavior from then on.
+**The golden diff is a report, not a target** (amended 2026-11-28). Each diff is triaged as a v2 bug (fix it), or a change that follows from §2 (accept it with a note). A diff is never fixed by reproducing v1's output when v1 was wrong or when a tool's default differs (§2.1). The golden fixtures and `accepted.json` were retired on 2027-01-02 (T16), once tomhazledine.com had migrated with only accepted diffs; they remain in git history. v2's own tests cover behavior from then on.
 
 **Unit tests (vitest)** for the pure logic: URL/path building (permalink edge cases, `index` collapsing), frontmatter parsing (missing frontmatter, `---` hr in body, invalid YAML), config resolution order + deep merge, collection grouping/sorting (dateless pages, string-vs-array keys), pagination, search sentence chunking.
 
-**Consumer verification.** `pnpm example:build && pnpm docs:build` must pass from a clean checkout; this is the pre-release gate along with the full test suite.
+**Consumer verification.** `docs` and `example` must build from a clean checkout; `tests/consumers.test.ts` builds both as part of the suite, so `pnpm release` checks it.
 
 No test for the SSG may depend on network access.
 
 ## 8. Boundaries
 
 **Always:**
-- Preserve the frozen content contract (§2.1); golden-master diffs require explicit acceptance
+- Preserve the frozen content contract (§2.1)
 - Fail the whole build loudly (non-zero exit) on any page/asset error
 - Pure ESM in source and published artifacts
 - Render each page exactly once per build
@@ -240,7 +239,6 @@ No test for the SSG may depend on network access.
 - Any output change a site or its readers would notice: removing an output, changing the `search-data.json` shape, or changing markup that site CSS or scripts are likely to target (e.g. footnotes). Output that only differs because a tool's default differs from v1 is accepted with a note, not asked about
 - Adding any runtime dependency beyond §3's list
 - Any change to frozen frontmatter/config semantics
-- Regenerating golden fixtures
 
 **Never:**
 - CJS artifacts, `require`, or dual-format publishing

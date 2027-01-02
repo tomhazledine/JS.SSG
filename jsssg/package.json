@@ -25,8 +25,7 @@
         "typecheck": "tsc --noEmit && tsc -p tests",
         "dev": "tsc --watch",
         "test": "vitest run",
-        "test:unit": "vitest run tests/unit",
-        "test:golden": "vitest run tests/golden.test.ts"
+        "test:unit": "vitest run tests/unit"
     },
     "author": {
         "name": "Tom Hazledine",
